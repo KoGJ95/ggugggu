@@ -1,0 +1,39 @@
+{
+  "image": "boss_squeakzar.png",
+  "scale": 2,
+  "facing": "right",
+  "anchor": [
+    0.5,
+    0.92
+  ],
+  "frames": {
+    "boss_idle": {
+      "x": 0,
+      "y": 0,
+      "w": 256,
+      "h": 256
+    },
+    "boss_cast": {
+      "x": 256,
+      "y": 0,
+      "w": 256,
+      "h": 256
+    }
+  },
+  "animations": {
+    "idle": {
+      "frames": [
+        "boss_idle"
+      ],
+      "fps": 4,
+      "loop": true
+    },
+    "cast": {
+      "frames": [
+        "boss_cast"
+      ],
+      "fps": 8,
+      "loop": false
+    }
+  }
+}

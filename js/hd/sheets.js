@@ -48,7 +48,7 @@ async function load() {
   }))));
   if (has.has('backgrounds/manifest.json')) jobs.push(getJm('backgrounds/manifest.json').then((m) => Promise.all(Object.entries(m?.chapters || {}).map(async ([k, c]) => {
     const th = k.split('_')[1]; if (!c.ready || !th) return; const L = await Promise.all((c.layers || []).map(async (l) => ({ img: await first(l.file, l.file?.replace(/\.webp$/, '.png')), f: l.parallax ?? 0.2 })));
-    if (L.length && L.every((l) => l.img)) HD.bg[th] = L;
+    if (L.length && L.every((l) => l.img)) { L.seamless = c.seamlessX !== false; HD.bg[th] = L; }
   }))));
   for (const f of has) { const m = f.match(/^tiles\/ch\d+_([a-z]+)\.json$/); if (m) jobs.push(getJm(f).then(async (j) => { const img = j && (await first('tiles/' + j.image, f.replace(/\.json$/, '.png'))); if (img) HD.tiles[m[1]] = { img, t: j.tiles || {} }; })); }
   if (has.has('ui/ui_hud.json')) jobs.push(getJm('ui/ui_hud.json').then(async (j) => { const img = j && (await first('ui/' + j.image)); if (img) HD.ui = { img, f: j.frames || {}, w: img.naturalWidth, h: img.naturalHeight, url: vu('ui/' + j.image) }; }));
@@ -56,6 +56,8 @@ async function load() {
   const kind = has.has('sprites/kkukku.json') ? 'full' : has.has('sprites/kkukku_starter.json') ? 'starter' : null, cj = kind && (kind === 'full' ? 'sprites/kkukku.json' : 'sprites/kkukku_starter.json');
   if (kind && (HD.cat !== kind || HD.catV !== vu(cj))) jobs.push(getJm(cj).then(async (j) => { const img = j && (await first('sprites/' + j.image)); if (!img) return; tuneCat(j); addSheet('kkukku', img, j); HD.cat = kind; HD.catV = vu(cj); }));
   for (const f of has) if (/^sprites\/enemies_[a-z0-9]+\.json$/.test(f)) { const k = vu(f); if (HD.enemyV?.[f] === k) continue; jobs.push(getJm(f).then(async (j) => { const img = j && (await first('sprites/' + j.image)); if (img) { addEnemySheet(img, j); (HD.enemyV ||= {})[f] = k; } })); }
+  // 보스: sprites/boss_*.json (일반 애니메이션 스키마) → 'boss' 시트
+  for (const f of has) if (/^sprites\/boss_[a-z0-9]+\.json$/.test(f)) { const k = vu(f); if (HD.enemyV?.[f] === k) continue; jobs.push(getJm(f).then(async (j) => { const img = j && (await first('sprites/' + j.image)); if (img) { addSheet('boss', img, j); HD.enemies.add('boss'); (HD.enemyV ||= {})[f] = k; } })); }
   await Promise.allSettled(jobs); HD.ver++;
 }
 // 달리기는 이동 거리로 프레임을 넘겨 발이 미끄러지지 않게 한다

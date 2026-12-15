@@ -34,7 +34,9 @@ export function backdrop(x, theme, VW, VH, camX, camY) {
   const L = HD.bg[theme]; if (!L) return false;
   L.forEach((l, i) => {
     const im = l.img, h = VH * 1.08, w = im.naturalWidth * h / im.naturalHeight, m = (h - VH) / 2, oy = -m + clamp((480 - camY) * 0.02 * (i + 1), -m, m);
-    let ox = -(((camX * l.f) % w) + w) % w; for (; ox < VW; ox += w) x.drawImage(im, ox, oy, w + 0.6, h);
+    // 이음새 없는 그림은 그대로 잇고, 아니면 한 장 걸러 좌우로 뒤집어 이음새를 감춘다
+    const sx = camX * l.f; let n = Math.floor(sx / w), ox = n * w - sx;
+    for (; ox < VW; ox += w, n++) { if (L.seamless === false && n % 2) { x.save(); x.translate(ox + w, oy); x.scale(-1, 1); x.drawImage(im, -0.3, 0, w + 0.6, h); x.restore(); } else x.drawImage(im, ox, oy, w + 0.6, h); }
   });
   return true;
 }
@@ -120,19 +122,23 @@ export class CatSprite {
 }
 
 // ───────── 적 스프라이트 (시트에 있는 종류만: 1장 rat·bat …) ─────────
-const ESC = { rat: 1, bat: 0.8 }; // 그림 크기 → 기존 적 크기에 맞춘 배율
+const ESC = { rat: 1, bat: 0.8, spear: 0.95, cobra: 0.8, brute: 1.45, boss: 1.15 }; // 그림 크기 → 기존 적 크기에 맞춘 배율
 // 상태 → 클립 후보 (없으면 다음 후보, 마지막은 patrol)
-const ECLIP = { wind: ['wind', 'strike'], swind: ['wind', 'strike'], cwind: ['wind', 'strike'], strike: ['strike'], rec: ['rec', 'strike'], dive: ['dive', 'patrol'], hurt: ['hurt', 'patrol'], stun: ['stun', 'hurt', 'patrol'], dead: ['dead', 'hurt', 'patrol'] };
+const ECLIP = { wind: ['wind', 'strike'], swind: ['wind', 'strike'], cwind: ['wind', 'strike'], strike: ['strike'], rec: ['rec', 'strike'], dive: ['dive', 'patrol'], hurt: ['hurt', 'patrol'], stun: ['stun', 'hurt', 'patrol'], dead: ['dead', 'hurt', 'patrol'], orbs: ['cast'], pillars: ['cast'], summon: ['cast'], intro: ['cast'], tele: ['cast'] };
 export function enemySprite(e, t) {
   if (!HD.enemies.has(e.k)) return null; let a = null;
-  for (const n of [...(ECLIP[e.st] || []), 'walk', 'patrol']) { a = anim(e.k + '/' + n); if (a && (n !== 'walk' || Math.abs(e.vx) > 12)) break; a = null; }
-  a ||= anim(e.k + '/patrol'); if (!a) return null; const n = a.frames.length, sp = e.st === 'dive' ? 1.8 : 1, i = a.loop ? Math.floor(t * a.fps * sp + (e.hx || 0)) % n : Math.min(n - 1, Math.floor((e.t || 0) * a.fps));
+  for (const n of [...(ECLIP[e.st] || []), 'walk', 'patrol', 'idle']) { a = anim(e.k + '/' + n); if (a && (n !== 'walk' || Math.abs(e.vx) > 12)) break; a = null; }
+  a ||= anim(e.k + '/patrol') || anim(e.k + '/idle'); if (!a) return null; const n = a.frames.length, sp = e.st === 'dive' ? 1.8 : 1, i = a.loop ? Math.floor(t * a.fps * sp + (e.hx || 0)) % n : Math.min(n - 1, Math.floor((e.t || 0) * a.fps));
   const f = a.frames[i], k = (ESC[e.k] || 1) / (f.sc || 2); return { f, k, up: f.py * k + 4, dn: (f.h - f.py) * k + 4, hw: (f.w / 2) * k + 4 };
 }
 // (0,0) = 적의 기준점(발 또는 몸 중심), 오른쪽을 향한 상태로 그린다 (방향 뒤집기는 부르는 쪽)
 export function drawEnemySprite(x, e, s, t) {
   const f = s.f, mv = Math.abs(e.vx) > 12 && !['stun', 'hurt', 'dead'].includes(e.st); x.save();
-  if (e.st === 'dead') { if (e.k === 'bat') x.rotate(e.t * 8); else { x.translate(0, -8); x.rotate(-Math.min(1.5, e.t * 6)); x.translate(0, 8); } }
+  if (e.k === 'cobra') { // 숨어 있을 때(patrol)는 땅속에 반쯤 잠겼다가 솟아오른다 — 땅 위만 보이게 자른다
+    const up = e.st === 'patrol' ? 0.35 : e.st === 'dead' ? Math.max(0, 1 - e.t * 3) : 1; e.hu = lerp(e.hu ?? up, up, 0.15); x.beginPath(); x.rect(-200, -400, 400, 400 + 2); x.clip(); x.translate(0, (1 - e.hu) * f.py * s.k);
+    if (e.st === 'wind') x.translate(-7 * clamp(e.t * 3, 0, 1), 0);
+  } else if (e.k === 'boss' && e.st === 'dead') x.rotate(Math.sin(e.t * 20) * 0.04);
+  else if (e.st === 'dead') { if (e.k === 'bat') x.rotate(e.t * 8); else { x.translate(0, -8); x.rotate(-Math.min(1.5, e.t * 6)); x.translate(0, 8); } }
   else if (e.k === 'bat') x.translate(0, Math.sin(t * 6 + (e.hx || 0)) * 2);
   else x.translate(0, -(mv ? Math.abs(Math.sin(e.x / 15)) * 2 : Math.sin(t * 2.6 + (e.hx || 0)) * 0.7));
   if (e.st === 'wind' || e.st === 'swind' || e.st === 'cwind') x.translate(Math.sin(t * 60) * 0.8, 0); if (e.st === 'hurt') x.rotate(-0.25);

@@ -21,6 +21,46 @@
           "parallax": 0.42
         }
       ]
+    },
+    "ch2_box": {
+      "ready": true,
+      "seamlessX": false,
+      "layers": [
+        {
+          "file": "backgrounds/bg_ch2_box.webp",
+          "parallax": 0.14
+        }
+      ]
+    },
+    "ch3_toy": {
+      "ready": true,
+      "seamlessX": false,
+      "layers": [
+        {
+          "file": "backgrounds/bg_ch3_toy.webp",
+          "parallax": 0.14
+        }
+      ]
+    },
+    "ch4_candy": {
+      "ready": true,
+      "seamlessX": false,
+      "layers": [
+        {
+          "file": "backgrounds/bg_ch4_candy.webp",
+          "parallax": 0.14
+        }
+      ]
+    },
+    "ch5_castle": {
+      "ready": true,
+      "seamlessX": false,
+      "layers": [
+        {
+          "file": "backgrounds/bg_ch5_castle.webp",
+          "parallax": 0.14
+        }
+      ]
     }
   }
 }

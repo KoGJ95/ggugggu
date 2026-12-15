@@ -1,0 +1,58 @@
+{
+  "image": "enemies_ch2to5.png",
+  "scale": 2,
+  "facing": "right",
+  "anchor": [
+    0.5,
+    0.92
+  ],
+  "frames": {
+    "spear": {
+      "x": 0,
+      "y": 0,
+      "w": 192,
+      "h": 192
+    },
+    "cobra": {
+      "x": 192,
+      "y": 0,
+      "w": 192,
+      "h": 192
+    },
+    "brute": {
+      "x": 384,
+      "y": 0,
+      "w": 192,
+      "h": 192
+    }
+  },
+  "enemies": {
+    "spear": {
+      "patrol": {
+        "frames": [
+          "spear"
+        ],
+        "fps": 6,
+        "loop": true
+      }
+    },
+    "cobra": {
+      "patrol": {
+        "frames": [
+          "cobra"
+        ],
+        "fps": 6,
+        "loop": true
+      }
+    },
+    "brute": {
+      "patrol": {
+        "frames": [
+          "brute"
+        ],
+        "fps": 6,
+        "loop": true
+      }
+    }
+  }
+}
