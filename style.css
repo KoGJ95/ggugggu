@@ -66,5 +66,5 @@ label{display:flex;justify-content:space-between;align-items:center;gap:1em;widt
 
 /* 안 B 손그림 HUD 아이콘 (ui_hud.png 가 있을 때 body.hdui) */
 body.hdui #clock::before{content:'';display:inline-block;width:1.35em;height:1.35em;margin:-.2em .25em 0 0;vertical-align:middle;background:url(assets/art_v2/ui/ui_hud.png) no-repeat 28.5714% 0/800% 100%}
-body.hdui .tb.rw{font-size:0;background-image:url(assets/art_v2/ui/ui_hud.png);background-repeat:no-repeat;background-size:800% 100%;background-position:28.5714% 0;background-color:rgba(255,250,240,.62);background-origin:content-box;padding:2.6vh}
+body.hdui .tb.rw{font-size:0;padding:2.6vh;background:url(assets/art_v2/ui/ui_hud.png) no-repeat 28.5714% 0/800% 100% content-box content-box,rgba(255,250,240,.62)}
 body.hdui .tb.rw.on{background-color:rgba(255,159,178,.85)}
