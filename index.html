@@ -27,19 +27,52 @@
     try { localStorage.setItem(SKEY, JSON.stringify(d)); } catch { /* 저장 불가 */ }
     const i = d[c].indexOf(e); return res({ place: i < 0 ? null : i + 1 });
   };
-  // 화면 구석 테스트 표시
-  const badge = () => { const b = document.createElement('div'); b.id = 'kk-test-badge'; b.textContent = "TEST \u00b7 bryden/pixel-art-overhaul \u00b7 e24d430";
-    b.style.cssText = 'position:fixed;left:4px;bottom:4px;z-index:2147483647;pointer-events:none;font:11px/1.3 ui-monospace,Menlo,monospace;color:#fff;background:rgba(200,30,30,.75);padding:2px 6px;border-radius:4px';
-    document.body.append(b); };
-  document.readyState === 'loading' ? document.addEventListener('DOMContentLoaded', badge) : badge();
 })();</script>
+<script id="kk-dev">window.__kkDevInfo = {"ref": "bryden/pixel-art-overhaul", "sha": "e24d430", "where": "test page"};
+/* 개발계 표시: 화면 오른쪽 아래 구석에 작은 "DEV" 글자.
+ * 게임 코드가 아니라 테스트 배포(deploy-test.sh)나 개발 서버(server.py --dev)가 index.html 에 주입한다.
+ * 실 배포(deploy-pages.sh)와 폰 서버(8080, serve-update.sh)에는 주입되지 않는다.
+ * - 터치를 가로채지 않는다(pointer-events:none). 브랜치·커밋은 콘솔에 찍고, 글자 근처를 길게 누르면 3초간 보인다.
+ * - 오른쪽 아래는 HUD(위 양쪽)·되감기/일시정지(위 가운데)·조이스틱(왼쪽 아래)·보스바(아래 가운데)를 피한 자리이고,
+ *   점프 버튼(아래 6vh 위)보다 낮게 놓아 가로 소형폰에서도 겹치지 않는다. 노치·홈바는 safe-area 만큼 띄운다.
+ * 옛 브라우저에서도 진단 화면을 막지 않도록 옛 문법만 쓴다. window.__kkDevInfo = { ref, sha, where } 를 먼저 넣어 둔다. */
+(function () {
+  var info = window.__kkDevInfo || {};
+  var detail = ['DEV', info.ref, info.sha].filter(Boolean).join(' · ');
+  try { console.info('[DEV] ' + detail + (info.where ? ' (' + info.where + ')' : '')); } catch (e) { /* 콘솔 없음 */ }
+  function mount() {
+    if (document.getElementById('kk-dev-badge')) return;
+    var b = document.createElement('div');
+    b.id = 'kk-dev-badge'; b.textContent = 'DEV'; b.setAttribute('aria-hidden', 'true');
+    b.style.cssText = 'position:fixed;right:3px;right:max(3px,env(safe-area-inset-right));bottom:3px;bottom:max(3px,env(safe-area-inset-bottom));'
+      + 'z-index:2147483646;pointer-events:none;user-select:none;-webkit-user-select:none;white-space:nowrap;'
+      + 'font:600 10px/12px ui-monospace,Menlo,Consolas,monospace;letter-spacing:.05em;color:#fff;'
+      + 'background:rgba(190,30,40,.45);padding:0 4px;border-radius:3px;opacity:.8';
+    document.body.appendChild(b);
+    // 길게 누르기: 글자 자체는 터치를 받지 않으므로 문서 단계에서 위치만 보고 판단한다 (게임 입력은 그대로 전달됨)
+    var hold = 0, back = 0;
+    var near = function (e) {
+      var r = b.getBoundingClientRect(), p = 10;
+      return e.clientX >= r.left - p && e.clientX <= r.right + p && e.clientY >= r.top - p && e.clientY <= r.bottom + p;
+    };
+    var show = function () {
+      b.textContent = detail; clearTimeout(back);
+      back = setTimeout(function () { b.textContent = 'DEV'; }, 3000);
+    };
+    document.addEventListener('pointerdown', function (e) { if (near(e)) { clearTimeout(hold); hold = setTimeout(show, 600); } }, true);
+    document.addEventListener('pointerup', function () { clearTimeout(hold); }, true);
+    document.addEventListener('pointercancel', function () { clearTimeout(hold); }, true);
+  }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', mount); else mount();
+})();
+</script>
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="theme-color" content="#8fd3fb">
 <meta name="description" content="낮잠에 든 꾸꾸가 꿈나라에서 집사를 구하는 시간 되감기 플랫폼 액션">
-<title>[TEST] 꾸꾸의 모험</title>
+<title>꾸꾸의 모험</title>
 <link rel="icon" href="assets/icon.png"><link rel="apple-touch-icon" href="assets/icon.png">
 <link rel="preload" href="assets/fonts/Jua.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="style.css">
