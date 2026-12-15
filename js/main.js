@@ -58,7 +58,7 @@ addEventListener('keydown', (e) => {
   if (screen) { menuKey(e); return; }
   if (e.code === 'Escape' || e.code === 'KeyP') { if (!e.repeat) pause(); return; }
   const b = KEYS[e.code]; if (!b || e.metaKey || e.ctrlKey) return; e.preventDefault(); if (e.repeat) { if (!hold[b]) { down.add(e.code); hold[b] = true; } return; } // 화면이 바뀌며 지운 키를 계속 누르고 있으면 다시 잡는다 (새로 누른 것으로는 치지 않음)
-  setDevice('key'); down.add(e.code); hold[b] = true; press(b); if (b === 'rewind' && mode === 'play') startRewind();
+  setDevice('key'); down.add(e.code); hold[b] = true; press(b); // R(되감기)은 쓰러졌을 때만: play()와 죽음 화면이 처리한다
 });
 addEventListener('keyup', (e) => { const b = KEYS[e.code]; down.delete(e.code); stale.delete(e.code); if (b) hold[b] = [...down].some((c) => KEYS[c] === b); });
 const clearInput = () => { down.clear(); for (const o of [hold, edge, tch]) for (const k in o) o[k] = false; };
@@ -82,13 +82,13 @@ function setDevice(d) { if (device === d) return; device = d; hintOn = null; $('
   const mv = (e) => { const r = k.getBoundingClientRect(), R = r.width / 2, dx = (e.clientX - r.left - R) / R, dy = (e.clientY - r.top - R) / R, m = Math.hypot(dx, dy), c = Math.min(1, 1 / (m || 1)), x = dx * c, y = dy * c; k.style.setProperty('--x', 50 + x * 32 + '%'); k.style.setProperty('--y', 50 + y * 32 + '%'); const was = tch.d; tch.l = x < -0.18; tch.r = x > 0.18; tch.u = y < -0.55; tch.d = y > 0.6; tch.walk = m < 0.62; /* 대각선이어도 끝까지 밀면 달리기, 중심 가까이 살짝 밀면 살금살금 */ if (tch.d && !was) press('d'); };
   const up = (e) => { if (e.pointerId !== id) return; id = null; tch.l = tch.r = tch.u = tch.d = tch.walk = false; k.style.setProperty('--x', '50%'); k.style.setProperty('--y', '50%'); };
   st.addEventListener('pointerdown', (e) => { if (id !== null) return; id = e.pointerId; st.setPointerCapture(id); mv(e); }); st.addEventListener('lostpointercapture', up); st.addEventListener('pointermove', (e) => { if (e.pointerId === id) mv(e); }); st.addEventListener('pointerup', up); st.addEventListener('pointercancel', up);
-  for (const b of $$('.tb')) { const n = b.dataset.b, off = () => { tch[n] = false; b.classList.remove('on'); }; b.addEventListener('pointerdown', (e) => { e.preventDefault(); b.setPointerCapture(e.pointerId); b.classList.add('on'); if (n === 'pause') { off(); return pause(); } tch[n] = true; press(n); if (n === 'rewind') startRewind(); }); b.addEventListener('pointerup', off); b.addEventListener('pointercancel', off); }
+  for (const b of $$('.tb')) { const n = b.dataset.b, off = () => { tch[n] = false; b.classList.remove('on'); }; b.addEventListener('pointerdown', (e) => { e.preventDefault(); b.setPointerCapture(e.pointerId); b.classList.add('on'); if (n === 'pause') { off(); return pause(); } tch[n] = true; press(n); }); b.addEventListener('pointerup', off); b.addEventListener('pointercancel', off); }
 }
 function pollPad() {
   const g = navigator.getGamepads && [...navigator.getGamepads()].find((q) => q && q.connected); if (!g) { for (const k in pad) pad[k] = false; return; }
   const b = (i) => !!(g.buttons[i] && g.buttons[i].pressed), ax = g.axes[0] || 0, ay = g.axes[1] || 0;
   const n = { l: b(14) || ax < -0.3, r: b(15) || ax > 0.3, u: b(12) || ay < -0.6, d: b(13) || ay > 0.6, jump: b(0), atk: b(2), parry: b(1) || b(4), dash: b(3) || b(5), walk: b(6) || (Math.abs(ax) > 0.3 && Math.abs(ax) < 0.65 && !b(14) && !b(15)), rewind: b(7), start: b(9) };
-  for (const k in n) if (n[k] && !padPrev[k]) { initAudio(); setDevice('pad'); if (screen) { if (screen === 'dead' && (k === 'jump' || k === 'rewind') && !$('#dRw').hidden) deadRewind(k); else if (k === 'jump') document.activeElement?.click?.(); else if (k === 'parry' || k === 'start') goBack(); else if ('lrud'.includes(k)) moveFocus({ l: 'ArrowLeft', r: 'ArrowRight', u: 'ArrowUp', d: 'ArrowDown' }[k]); } else if (k === 'start') pause(); else { press(k); if (k === 'rewind' && mode === 'play') startRewind(); } }
+  for (const k in n) if (n[k] && !padPrev[k]) { initAudio(); setDevice('pad'); if (screen) { if (screen === 'dead' && (k === 'jump' || k === 'rewind') && !$('#dRw').hidden) deadRewind(k); else if (k === 'jump') document.activeElement?.click?.(); else if (k === 'parry' || k === 'start') goBack(); else if ('lrud'.includes(k)) moveFocus({ l: 'ArrowLeft', r: 'ArrowRight', u: 'ArrowUp', d: 'ArrowDown' }[k]); } else if (k === 'start') pause(); else press(k); }
   Object.assign(pad, n); padPrev = n;
 }
 function readInput() {
@@ -127,11 +127,11 @@ function applyLang() {
   for (const e of $$('[data-ko]')) e.textContent = (e.dataset[save.set.lang] || '').replace('|', '\n'); keysPanel(); refreshTitle(); refreshSettings(); lanText(); hintOn = null;
 }
 const LABEL = { key: { move: '← →', jump: 'Space', up: '↑', down: '↓', atk: 'X', parry: 'C', dash: 'V', walk: 'Shift', rewind: 'R' }, pad: { move: 'L스틱', jump: 'A', up: '↑', down: '↓', atk: 'X', parry: 'B', dash: 'Y', walk: 'LT', rewind: 'RT' } };
-const label = (k) => (device === 'touch' ? { move: L('스틱', 'Stick'), jump: L('점프', 'Jump'), up: L('스틱 ↑', 'Stick ↑'), down: L('스틱 ↓', 'Stick ↓'), atk: L('냥펀치', 'Claw'), parry: L('막기', 'Guard'), dash: L('대시', 'Dash'), walk: L('스틱 살짝', 'Nudge stick'), rewind: '↺' }[k] : LABEL[device][k]);
+const label = (k) => (device === 'touch' ? { move: L('스틱', 'Stick'), jump: L('점프', 'Jump'), up: L('스틱 ↑', 'Stick ↑'), down: L('스틱 ↓', 'Stick ↓'), atk: L('냥펀치', 'Claw'), parry: L('막기', 'Guard'), dash: L('대시', 'Dash'), walk: L('스틱 살짝', 'Nudge stick'), rewind: L('점프', 'Jump') }[k] : LABEL[device][k]);
 function setHint(txt) { const h = $('#hint'); h.hidden = !txt; h.textContent = ''; if (!txt) return; for (const s of txt.split(/(\{\w+\})/)) { const m = s.match(/^\{(\w+)\}$/); if (m) { const k = document.createElement('kbd'); k.textContent = label(m[1]); h.append(k); } else h.append(s); } h.style.animation = 'none'; void h.offsetWidth; h.style.animation = ''; }
 function keysPanel() {
-  const box = $('#keys'); box.textContent = ''; const alt = { key: { move: '← → / A D', jump: 'Space / Z', atk: 'X / J', parry: 'C / K', dash: 'V / L', down: '↓ / S', walk: 'Shift', rewind: 'R' } }[device] || {};
-  for (const [k, ko, en] of [['move', '이동', 'Move'], ['jump', '점프 (길게 = 높이)', 'Jump (hold = higher)'], ['atk', '냥펀치 3연타', 'Claw combo'], ['parry', '막기 · 직전에 누르면 패링', 'Guard · just in time = parry'], ['dash', '대시 (잠깐 무적) · 공중에서도 한 번', 'Dash (invulnerable) · once in air'], ['leap', '쭈욱 멀리 도약', 'Super long leap'], ['down', '난간 매달리기 · 발판 내려가기', 'Hang from edge · drop down'], ['walk', '살금살금 (가시 위 안전)', 'Tiptoe (safe on spikes)'], ['rewind', '시간 되감기 (목숨 −1)', 'Rewind time (−1 life)']]) { const a = document.createElement('kbd'), b = document.createElement('span'); a.textContent = k === 'leap' ? `${label('dash')} + ${label('jump')}` : alt[k] || label(k); b.textContent = L(ko, en); box.append(a, b); }
+  const box = $('#keys'); box.textContent = ''; const alt = { key: { move: '← → / A D', jump: 'Space / Z', atk: 'X / J', parry: 'C / K', dash: 'V / L', down: '↓ / S', walk: 'Shift', rewind: 'R / Space' }, pad: { rewind: 'RT / A' } }[device] || {};
+  for (const [k, ko, en] of [['move', '이동', 'Move'], ['jump', '점프 (길게 = 높이)', 'Jump (hold = higher)'], ['atk', '냥펀치 3연타', 'Claw combo'], ['parry', '막기 · 직전에 누르면 패링', 'Guard · just in time = parry'], ['dash', '대시 (잠깐 무적) · 공중에서도 한 번', 'Dash (invulnerable) · once in air'], ['leap', '쭈욱 멀리 도약', 'Super long leap'], ['down', '난간 매달리기 · 발판 내려가기', 'Hang from edge · drop down'], ['walk', '살금살금 (가시 위 안전)', 'Tiptoe (safe on spikes)'], ['rewind', '쓰러지면 시간 되감기 (목숨 −1)', 'When downed: rewind time (−1 life)']]) { const a = document.createElement('kbd'), b = document.createElement('span'); a.textContent = k === 'leap' ? `${label('dash')} + ${label('jump')}` : alt[k] || label(k); b.textContent = L(ko, en); box.append(a, b); }
 }
 
 // ───────── 타이틀과 메뉴 ─────────
@@ -211,8 +211,8 @@ $('#dRw').onclick = () => deadRewind();
   for (const t of ['pointerup', 'pointercancel']) addEventListener(t, off, true); b.addEventListener('lostpointercapture', off); addEventListener('blur', () => off());
 }
 const canRewind = () => w.hist.length >= 10 && (save.set.easy || lives > 1);
-// 되감기가 주인공: 쓰러지는 중에도(메뉴를 기다리지 않고) R이나 점프로 바로 되감는다. 쓰러진 직후 0.2초는 죽기 직전에 누르던 키로 잘못 되감지 않게 기다린다
-function startRewind(dead, b = 'rewind') { if (mode !== 'play' || rw || !w || w.s.win || (screen && !dead)) return; const pd = w.s.p.dead; if (pd && !dead && pd < 0.2) return; if (!canRewind()) { if (b === 'rewind') sfx('no'); if (!save.set.easy && lives <= 1 && !pd) toast(L('마지막 목숨이에요! 되감기는 목숨이 2개 이상일 때만 써요', 'Last life! Rewind needs at least 2 lives')); return; } rw = { n: 0, snd: 0, b, dead: !!w.s.p.dead }; spend(); saveRunCp(); sfx('rewind'); duck(true); hud(true); }
+// 시간 되감기는 쓰러졌을 때만 쓴다 (살아 있을 때 R·RT는 무반응). 쓰러지는 중에도(메뉴를 기다리지 않고) R이나 점프로 바로 되감는다. 쓰러진 직후 0.2초는 죽기 직전에 누르던 키로 잘못 되감지 않게 기다린다
+function startRewind(dead, b = 'rewind') { if (mode !== 'play' || rw || !w || w.s.win || (screen && !dead)) return; const pd = w.s.p.dead; if (!pd || (!dead && pd < 0.2)) return; if (!canRewind()) { if (b === 'rewind') sfx('no'); return; } rw = { n: 0, snd: 0, b }; spend(); saveRunCp(); sfx('rewind'); duck(true); hud(true); }
 // 손을 떼도 지금 자리가 위험하면(공중·낭떠러지·함정·적 공격 범위) 가장 가까운 안전한 기록까지 빠르게 더 되감는다
 function stepRewind(dt) {
   rw.n += dt * 60 * (rw.to > 0 ? 3 : 1); rw.snd -= dt; if (rw.snd <= 0) { sfx('rewind'); rw.snd = 0.45; } let k = Math.floor(rw.n); rw.n -= k; rw.total = (rw.total || 0) + k; if (rw.to > 0) k = Math.min(k, rw.to);
@@ -220,9 +220,9 @@ function stepRewind(dt) {
   prev = { x: w.s.p.x, y: w.s.p.y, t: w.s.t };
   if (rw.to == null && ((rw.total > 55 && !isDown('rewind') && !isDown(rw.b)) || w.hist.length <= 1)) rw.to = safeBack();
   if (rw.to === 0 || (rw.to > 0 && w.hist.length <= 1)) {
-    const lv = rw.ok || 0, dead = rw.dead; rw = null; slow = 0.5; duck(false); clearEdges();
-    if (!lv && dead) { w.load(w.cpSnap); w.hist = []; w.histOk = []; w.shadow = null; clearCp(); view.rig.snap = true; view.cam.x = w.s.p.x; view.cam.y = w.s.p.y - 80; prev = { x: w.s.p.x, y: w.s.p.y, t: w.s.t }; setIntense(0); music(w.s.bossOn ? 'boss' : w.level.theme); hud(true); toast(L('안전한 자리가 없어 방석으로 돌아왔어요', 'No safe spot nearby, so back to the cushion')); }
-    w.s.p.inv = Math.max(w.s.p.inv, lv === 2 || !dead ? 1.5 : 2.2); // 부활 직후 무적 (깜빡임)
+    const lv = rw.ok || 0; rw = null; slow = 0.5; duck(false); clearEdges();
+    if (!lv) { w.load(w.cpSnap); w.hist = []; w.histOk = []; w.shadow = null; clearCp(); view.rig.snap = true; view.cam.x = w.s.p.x; view.cam.y = w.s.p.y - 80; prev = { x: w.s.p.x, y: w.s.p.y, t: w.s.t }; setIntense(0); music(w.s.bossOn ? 'boss' : w.level.theme); hud(true); toast(L('안전한 자리가 없어 방석으로 돌아왔어요', 'No safe spot nearby, so back to the cushion')); }
+    w.s.p.inv = Math.max(w.s.p.inv, lv === 2 ? 1.5 : 2.2); // 부활 직후 무적 (깜빡임)
   }
 }
 function safeBack() { // 더 되감을 칸 수. 완전히 안전한 곳 → 지형만 안전한 곳 순으로 찾는다

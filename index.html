@@ -28,12 +28,12 @@
     const i = d[c].indexOf(e); return res({ place: i < 0 ? null : i + 1 });
   };
 })();</script>
-<script id="kk-dev">window.__kkDevInfo = {"ref": "art-v2", "sha": "50f63c2", "where": "test page"};
+<script id="kk-dev">window.__kkDevInfo = {"ref": "art-v2", "sha": "89a437a", "where": "test page"};
 /* 개발계 표시: 화면 오른쪽 아래 구석에 작은 "DEV" 글자.
  * 게임 코드가 아니라 테스트 배포(deploy-test.sh)나 개발 서버(server.py --dev)가 index.html 에 주입한다.
  * 실 배포(deploy-pages.sh)와 폰 서버(8080, serve-update.sh)에는 주입되지 않는다.
  * - 터치를 가로채지 않는다(pointer-events:none). 브랜치·커밋은 콘솔에 찍고, 글자 근처를 길게 누르면 3초간 보인다.
- * - 오른쪽 아래는 HUD(위 양쪽)·되감기/일시정지(위 가운데)·조이스틱(왼쪽 아래)·보스바(아래 가운데)를 피한 자리이고,
+ * - 오른쪽 아래는 HUD(위 양쪽)·일시정지(위 가운데)·조이스틱(왼쪽 아래)·보스바(아래 가운데)를 피한 자리이고,
  *   점프 버튼(아래 6vh 위)보다 낮게 놓아 가로 소형폰에서도 겹치지 않는다. 노치·홈바는 safe-area 만큼 띄운다.
  * 옛 브라우저에서도 진단 화면을 막지 않도록 옛 문법만 쓴다. window.__kkDevInfo = { ref, sha, where } 를 먼저 넣어 둔다. */
 (function () {
@@ -123,7 +123,7 @@
 <div id="card" hidden><small></small><h2></h2></div>
 <div id="touch" hidden>
   <div id="stick"><i></i></div>
-  <button class="tb rw" data-b="rewind" aria-label="되감기">↺</button><button class="tb ps" data-b="pause" aria-label="일시정지">Ⅱ</button>
+  <button class="tb ps" data-b="pause" aria-label="일시정지">Ⅱ</button>
   <button class="tb gd" data-b="parry" data-ko="막기" data-en="Guard"></button><button class="tb at" data-b="atk" data-ko="냥펀치" data-en="Claw"></button>
   <button class="tb ds" data-b="dash" data-ko="대시" data-en="Dash"></button><button class="tb jp" data-b="jump" data-ko="점프" data-en="Jump"></button>
 </div>
