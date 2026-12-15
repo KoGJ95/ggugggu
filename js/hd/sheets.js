@@ -58,6 +58,8 @@ async function load() {
   for (const f of has) if (/^sprites\/enemies_[a-z0-9]+\.json$/.test(f)) { const k = vu(f); if (HD.enemyV?.[f] === k) continue; jobs.push(getJm(f).then(async (j) => { const img = j && (await first('sprites/' + j.image)); if (img) { addEnemySheet(img, j); (HD.enemyV ||= {})[f] = k; } })); }
   // 보스: sprites/boss_*.json (일반 애니메이션 스키마) → 'boss' 시트
   for (const f of has) if (/^sprites\/boss_[a-z0-9]+\.json$/.test(f)) { const k = vu(f); if (HD.enemyV?.[f] === k) continue; jobs.push(getJm(f).then(async (j) => { const img = j && (await first('sprites/' + j.image)); if (img) { addSheet('boss', img, j); HD.enemies.add('boss'); (HD.enemyV ||= {})[f] = k; } })); }
+  // 타이틀 정면 앉기 (sprites/kkukku_title.json) → 'kkukku_title' 시트
+  if (has.has('sprites/kkukku_title.json') && HD.titleV !== vu('sprites/kkukku_title.json')) jobs.push(getJm('sprites/kkukku_title.json').then(async (j) => { const img = j && (await first('sprites/' + j.image)); if (img) { addSheet('kkukku_title', img, j); HD.catTitle = true; HD.titleV = vu('sprites/kkukku_title.json'); } }));
   await Promise.allSettled(jobs); HD.ver++;
 }
 // 달리기는 이동 거리로 프레임을 넘겨 발이 미끄러지지 않게 한다

@@ -7,14 +7,50 @@
     0.92
   ],
   "frames": {
-    "boss_idle": {
+    "walk_0": {
       "x": 0,
       "y": 0,
       "w": 256,
       "h": 256
     },
-    "boss_cast": {
+    "walk_1": {
       "x": 256,
+      "y": 0,
+      "w": 256,
+      "h": 256
+    },
+    "walk_2": {
+      "x": 512,
+      "y": 0,
+      "w": 256,
+      "h": 256
+    },
+    "walk_3": {
+      "x": 768,
+      "y": 0,
+      "w": 256,
+      "h": 256
+    },
+    "attack_0": {
+      "x": 1024,
+      "y": 0,
+      "w": 256,
+      "h": 256
+    },
+    "attack_1": {
+      "x": 1280,
+      "y": 0,
+      "w": 256,
+      "h": 256
+    },
+    "attack_2": {
+      "x": 1536,
+      "y": 0,
+      "w": 256,
+      "h": 256
+    },
+    "attack_3": {
+      "x": 1792,
       "y": 0,
       "w": 256,
       "h": 256
@@ -23,14 +59,40 @@
   "animations": {
     "idle": {
       "frames": [
-        "boss_idle"
+        "walk_0",
+        "walk_1",
+        "walk_2",
+        "walk_3"
       ],
-      "fps": 4,
+      "fps": 6,
+      "loop": true
+    },
+    "walk": {
+      "frames": [
+        "walk_0",
+        "walk_1",
+        "walk_2",
+        "walk_3"
+      ],
+      "fps": 7,
       "loop": true
     },
     "cast": {
       "frames": [
-        "boss_cast"
+        "attack_0",
+        "attack_1",
+        "attack_2",
+        "attack_3"
+      ],
+      "fps": 8,
+      "loop": false
+    },
+    "attack": {
+      "frames": [
+        "attack_0",
+        "attack_1",
+        "attack_2",
+        "attack_3"
       ],
       "fps": 8,
       "loop": false

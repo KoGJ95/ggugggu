@@ -60,9 +60,13 @@ label{display:flex;justify-content:space-between;align-items:center;gap:1em;widt
 @media (max-height:420px){#lan{display:none}}
 #lan:empty{display:none}
 /* 폰 가로 화면: 보스 체력바가 냥펀치 버튼과 겹치지 않게 위(되감기·일시정지 버튼 아래)로 올린다 */
-@media (pointer:coarse) and (max-height:500px),(max-width:900px) and (max-height:500px){#boss{bottom:auto;top:calc(17vh + env(safe-area-inset-top));width:min(46vw,440px)}#boss b{font-size:1.05em}}
+@media (pointer:coarse) and (max-height:500px),(max-width:900px) and (max-height:500px){#boss{bottom:auto;top:calc(17vh + env(safe-area-inset-top));width:min(46vw,440px)}#boss b{font-size:1.05em}#hint.boss{top:calc(17vh + 2.6em + env(safe-area-inset-top))}}
 /* 아주 낮은 화면(640×360 등): 클리어 화면을 압축해 아래 버튼이 잘리지 않게 */
 @media (max-height:400px){#clear{gap:.25em;padding-top:max(1.5vh,env(safe-area-inset-top));padding-bottom:max(1.5vh,env(safe-area-inset-bottom))}#clear h2{font-size:1.7em}#rank{font-size:3.4em}#clear dl{font-size:.82em;line-height:1.25}#clear small,#place{font-size:.8em}#clear button{padding:.3em .9em}#clear button.big{font-size:1.05em}#name{padding:.25em .7em}}
+/* 도장 · 간식장 사진 */
+.stamps{display:inline-flex;flex-wrap:wrap;gap:.15em .5em;justify-content:flex-end}.stamps b{font-weight:400;color:#b9a3ad;text-decoration:line-through}.stamps b.on{color:var(--gold);text-decoration:none}.stamps b.new{animation:st .45s cubic-bezier(.2,2.2,.5,1) both}.stamps i{font-style:normal;color:#e0567f}
+#perks li{grid-template-columns:3.4em 1fr auto 3em}#perks .ph{width:3em;height:3em;padding:0;border-radius:.4em;background:#f1e4ea center/cover no-repeat;font-size:1em;color:#b9a3ad}#perks .ph:disabled{opacity:1}
+#photo{position:fixed;top:0;right:0;bottom:0;left:0;z-index:20;display:grid;place-items:center;background:rgba(60,30,60,.72);animation:up .25s}#photo[hidden]{display:none}#photo figure{margin:0;background:#fffaf0;color:#4a3340;padding:.6em .6em .3em;box-shadow:0 .5em 1.4em rgba(0,0,0,.35);transform:rotate(-2deg);text-align:center}#photo img{display:block;max-width:80vw;max-height:74vh;object-fit:contain}
 
 /* 안 B 손그림 HUD 아이콘 (ui_hud.png 가 있을 때 body.hdui) */
 body.hdui #clock::before{content:'';display:inline-block;width:1.35em;height:1.35em;margin:-.2em .25em 0 0;vertical-align:middle;background:url(assets/art_v2/ui/ui_hud.png) no-repeat 28.5714% 0/800% 100%}

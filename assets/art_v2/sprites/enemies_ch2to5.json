@@ -7,21 +7,195 @@
     0.92
   ],
   "frames": {
-    "spear": {
+    "spear_walk_0": {
       "x": 0,
       "y": 0,
       "w": 192,
       "h": 192
     },
-    "cobra": {
+    "spear_walk_1": {
       "x": 192,
       "y": 0,
       "w": 192,
       "h": 192
     },
-    "brute": {
+    "spear_walk_2": {
       "x": 384,
       "y": 0,
+      "w": 192,
+      "h": 192
+    },
+    "spear_walk_3": {
+      "x": 576,
+      "y": 0,
+      "w": 192,
+      "h": 192
+    },
+    "spear_atk_0": {
+      "x": 768,
+      "y": 0,
+      "w": 192,
+      "h": 192
+    },
+    "spear_atk_1": {
+      "x": 960,
+      "y": 0,
+      "w": 192,
+      "h": 192
+    },
+    "spear_atk_2": {
+      "x": 1152,
+      "y": 0,
+      "w": 192,
+      "h": 192
+    },
+    "spear_atk_3": {
+      "x": 1344,
+      "y": 0,
+      "w": 192,
+      "h": 192
+    },
+    "cobra_walk_0": {
+      "x": 0,
+      "y": 192,
+      "w": 192,
+      "h": 192
+    },
+    "cobra_walk_1": {
+      "x": 192,
+      "y": 192,
+      "w": 192,
+      "h": 192
+    },
+    "cobra_walk_2": {
+      "x": 384,
+      "y": 192,
+      "w": 192,
+      "h": 192
+    },
+    "cobra_walk_3": {
+      "x": 576,
+      "y": 192,
+      "w": 192,
+      "h": 192
+    },
+    "cobra_atk_0": {
+      "x": 768,
+      "y": 192,
+      "w": 192,
+      "h": 192
+    },
+    "cobra_atk_1": {
+      "x": 960,
+      "y": 192,
+      "w": 192,
+      "h": 192
+    },
+    "cobra_atk_2": {
+      "x": 1152,
+      "y": 192,
+      "w": 192,
+      "h": 192
+    },
+    "cobra_atk_3": {
+      "x": 1344,
+      "y": 192,
+      "w": 192,
+      "h": 192
+    },
+    "brute_walk_0": {
+      "x": 0,
+      "y": 384,
+      "w": 192,
+      "h": 192
+    },
+    "brute_walk_1": {
+      "x": 192,
+      "y": 384,
+      "w": 192,
+      "h": 192
+    },
+    "brute_walk_2": {
+      "x": 384,
+      "y": 384,
+      "w": 192,
+      "h": 192
+    },
+    "brute_walk_3": {
+      "x": 576,
+      "y": 384,
+      "w": 192,
+      "h": 192
+    },
+    "brute_atk_0": {
+      "x": 768,
+      "y": 384,
+      "w": 192,
+      "h": 192
+    },
+    "brute_atk_1": {
+      "x": 960,
+      "y": 384,
+      "w": 192,
+      "h": 192
+    },
+    "brute_atk_2": {
+      "x": 1152,
+      "y": 384,
+      "w": 192,
+      "h": 192
+    },
+    "brute_atk_3": {
+      "x": 1344,
+      "y": 384,
+      "w": 192,
+      "h": 192
+    },
+    "rat_guard_walk_0": {
+      "x": 0,
+      "y": 576,
+      "w": 192,
+      "h": 192
+    },
+    "rat_guard_walk_1": {
+      "x": 192,
+      "y": 576,
+      "w": 192,
+      "h": 192
+    },
+    "rat_guard_walk_2": {
+      "x": 384,
+      "y": 576,
+      "w": 192,
+      "h": 192
+    },
+    "rat_guard_walk_3": {
+      "x": 576,
+      "y": 576,
+      "w": 192,
+      "h": 192
+    },
+    "rat_guard_atk_0": {
+      "x": 768,
+      "y": 576,
+      "w": 192,
+      "h": 192
+    },
+    "rat_guard_atk_1": {
+      "x": 960,
+      "y": 576,
+      "w": 192,
+      "h": 192
+    },
+    "rat_guard_atk_2": {
+      "x": 1152,
+      "y": 576,
+      "w": 192,
+      "h": 192
+    },
+    "rat_guard_atk_3": {
+      "x": 1344,
+      "y": 576,
       "w": 192,
       "h": 192
     }
@@ -30,28 +204,169 @@
     "spear": {
       "patrol": {
         "frames": [
-          "spear"
+          "spear_walk_0",
+          "spear_walk_1",
+          "spear_walk_2",
+          "spear_walk_3"
         ],
-        "fps": 6,
+        "fps": 8,
         "loop": true
+      },
+      "walk": {
+        "frames": [
+          "spear_walk_0",
+          "spear_walk_1",
+          "spear_walk_2",
+          "spear_walk_3"
+        ],
+        "fps": 8,
+        "loop": true
+      },
+      "strike": {
+        "frames": [
+          "spear_atk_0",
+          "spear_atk_1",
+          "spear_atk_2",
+          "spear_atk_3"
+        ],
+        "fps": 10,
+        "loop": false
+      },
+      "attack": {
+        "frames": [
+          "spear_atk_0",
+          "spear_atk_1",
+          "spear_atk_2",
+          "spear_atk_3"
+        ],
+        "fps": 10,
+        "loop": false
       }
     },
     "cobra": {
       "patrol": {
         "frames": [
-          "cobra"
+          "cobra_walk_0",
+          "cobra_walk_1",
+          "cobra_walk_2",
+          "cobra_walk_3"
         ],
-        "fps": 6,
+        "fps": 8,
         "loop": true
+      },
+      "walk": {
+        "frames": [
+          "cobra_walk_0",
+          "cobra_walk_1",
+          "cobra_walk_2",
+          "cobra_walk_3"
+        ],
+        "fps": 8,
+        "loop": true
+      },
+      "strike": {
+        "frames": [
+          "cobra_atk_0",
+          "cobra_atk_1",
+          "cobra_atk_2",
+          "cobra_atk_3"
+        ],
+        "fps": 10,
+        "loop": false
+      },
+      "attack": {
+        "frames": [
+          "cobra_atk_0",
+          "cobra_atk_1",
+          "cobra_atk_2",
+          "cobra_atk_3"
+        ],
+        "fps": 10,
+        "loop": false
       }
     },
     "brute": {
       "patrol": {
         "frames": [
-          "brute"
+          "brute_walk_0",
+          "brute_walk_1",
+          "brute_walk_2",
+          "brute_walk_3"
         ],
-        "fps": 6,
+        "fps": 8,
         "loop": true
+      },
+      "walk": {
+        "frames": [
+          "brute_walk_0",
+          "brute_walk_1",
+          "brute_walk_2",
+          "brute_walk_3"
+        ],
+        "fps": 8,
+        "loop": true
+      },
+      "strike": {
+        "frames": [
+          "brute_atk_0",
+          "brute_atk_1",
+          "brute_atk_2",
+          "brute_atk_3"
+        ],
+        "fps": 10,
+        "loop": false
+      },
+      "attack": {
+        "frames": [
+          "brute_atk_0",
+          "brute_atk_1",
+          "brute_atk_2",
+          "brute_atk_3"
+        ],
+        "fps": 10,
+        "loop": false
+      }
+    },
+    "rat_guard": {
+      "patrol": {
+        "frames": [
+          "rat_guard_walk_0",
+          "rat_guard_walk_1",
+          "rat_guard_walk_2",
+          "rat_guard_walk_3"
+        ],
+        "fps": 8,
+        "loop": true
+      },
+      "walk": {
+        "frames": [
+          "rat_guard_walk_0",
+          "rat_guard_walk_1",
+          "rat_guard_walk_2",
+          "rat_guard_walk_3"
+        ],
+        "fps": 8,
+        "loop": true
+      },
+      "strike": {
+        "frames": [
+          "rat_guard_atk_0",
+          "rat_guard_atk_1",
+          "rat_guard_atk_2",
+          "rat_guard_atk_3"
+        ],
+        "fps": 10,
+        "loop": false
+      },
+      "attack": {
+        "frames": [
+          "rat_guard_atk_0",
+          "rat_guard_atk_1",
+          "rat_guard_atk_2",
+          "rat_guard_atk_3"
+        ],
+        "fps": 10,
+        "loop": false
       }
     }
   }

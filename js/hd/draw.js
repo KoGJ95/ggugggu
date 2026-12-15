@@ -84,11 +84,12 @@ function catClip(p) {
 const FB = { die: 'hurt', hurt: 'idle', hang: 'cling', climb: 'cling', cling: 'jump', dash: 'run', claw_1: 'attack', claw_2: 'attack', claw_3: 'attack', air_spin: 'attack', attack: 'run', guard: 'idle', jump_up: 'jump', jump_fall: 'jump', jump: 'run', walk: 'run', land: 'idle', sleep: 'sit', sit: 'idle' };
 const has = (n) => !!frame('kkukku/' + n);
 export class CatSprite {
-  constructor() { this.an = new Animator('kkukku', FB); this.sq = new Squash(); this.clip = 'idle'; this.tilt = 0; }
-  get ready() { return !!HD.cat; }
+  // sheet: 'kkukku'(게임) 또는 'kkukku_title'(타이틀 정면 앉기)
+  constructor(sheet = 'kkukku') { this.sheet = sheet; this.an = new Animator(sheet, FB); this.sq = new Squash(); this.clip = 'idle'; this.tilt = 0; }
+  get ready() { return this.sheet === 'kkukku' ? !!HD.cat : !!HD.catTitle; }
   // 플레이어(또는 연출용 {pose}) 상태로 클립을 고른다
   update(p, dt) {
-    if (!HD.cat) return; const c = (this.clip = catClip(p)); this.an.play(c, c.startsWith('claw') && c !== this.an.name);
+    if (!this.ready) return; const c = (this.clip = catClip(p)); this.an.play(c, c.startsWith('claw') && c !== this.an.name);
     this.an.update(dt, { dist: p.dist || 0 }); this.sq.update(dt);
     const want = !p.g && !p.st?.match?.(/hang|climb|cling/) && !p.pose ? clamp((p.vy || 0) / 1400, -0.22, 0.22) * (p.dir || 1) : 0; this.tilt = lerp(this.tilt, want, 1 - Math.exp(-dt * 12));
   }
@@ -105,7 +106,7 @@ export class CatSprite {
   }
   // 점프는 상승·하강 프레임이 따로 있으면 속도로 고른다
   frame(p) {
-    if ((this.clip === 'jump_up' || this.clip === 'jump_fall') && has('jump_up') && has('jump_fall')) return frame('kkukku/' + this.clip);
+    if (this.sheet === 'kkukku' && (this.clip === 'jump_up' || this.clip === 'jump_fall') && has('jump_up') && has('jump_fall')) return frame('kkukku/' + this.clip);
     return this.an.frame;
   }
   // (X, Y) = 발바닥, 월드 단위. k: 추가 배율(타이틀 등)
@@ -122,14 +123,26 @@ export class CatSprite {
 }
 
 // ───────── 적 스프라이트 (시트에 있는 종류만: 1장 rat·bat …) ─────────
-const ESC = { rat: 1, bat: 0.8, spear: 0.95, cobra: 0.8, brute: 1.45, boss: 1.15 }; // 그림 크기 → 기존 적 크기에 맞춘 배율
+const ESC = { rat: 1, rat_guard: 0.9, bat: 0.8, spear: 0.95, cobra: 0.8, brute: 1.45, boss: 1.15 }; // 그림 크기 → 기존 적 크기에 맞춘 배율
 // 상태 → 클립 후보 (없으면 다음 후보, 마지막은 patrol)
 const ECLIP = { wind: ['wind', 'strike'], swind: ['wind', 'strike'], cwind: ['wind', 'strike'], strike: ['strike'], rec: ['rec', 'strike'], dive: ['dive', 'patrol'], hurt: ['hurt', 'patrol'], stun: ['stun', 'hurt', 'patrol'], dead: ['dead', 'hurt', 'patrol'], orbs: ['cast'], pillars: ['cast'], summon: ['cast'], intro: ['cast'], tele: ['cast'] };
+// 공격 한 번(예비동작 wind → 베기 strike → 회복 rec)을 attack 클립 4프레임에 나눠 싣는다: 0 = 예비, 1~2 = 베기, 3 = 회복
+const ATK = { wind: 0, swind: 0, cwind: 0, strike: 1, slam: 1, rec: 3 };
+// 문지기형 칼쥐(gk)는 철모·방패 시트가 있으면 그것으로
+export const enemySheet = (e) => (e.k === 'rat' && e.gk && HD.enemies.has('rat_guard') ? 'rat_guard' : e.k);
 export function enemySprite(e, t) {
-  if (!HD.enemies.has(e.k)) return null; let a = null;
-  for (const n of [...(ECLIP[e.st] || []), 'walk', 'patrol', 'idle']) { a = anim(e.k + '/' + n); if (a && (n !== 'walk' || Math.abs(e.vx) > 12)) break; a = null; }
-  a ||= anim(e.k + '/patrol') || anim(e.k + '/idle'); if (!a) return null; const n = a.frames.length, sp = e.st === 'dive' ? 1.8 : 1, i = a.loop ? Math.floor(t * a.fps * sp + (e.hx || 0)) % n : Math.min(n - 1, Math.floor((e.t || 0) * a.fps));
-  const f = a.frames[i], k = (ESC[e.k] || 1) / (f.sc || 2); return { f, k, up: f.py * k + 4, dn: (f.h - f.py) * k + 4, hw: (f.w / 2) * k + 4 };
+  const key = enemySheet(e); if (!HD.enemies.has(key)) return null; const A = (n) => anim(key + '/' + n); let a = null, i = 0;
+  const atk = A('attack') || A('strike'), cast = A('cast');
+  if (cast && ['orbs', 'pillars', 'summon', 'intro', 'tele'].includes(e.st)) { a = cast; i = Math.min(a.frames.length - 1, Math.floor((e.t || 0) * a.fps)); }
+  else if (atk && atk.frames.length >= 4 && e.st in ATK) { a = atk; i = e.st === 'strike' || e.st === 'slam' ? 1 + Math.min(1, Math.floor((e.t || 0) / 0.05)) : ATK[e.st]; }
+  else if (atk && (e.st === 'dive' || e.st === 'charge')) { a = atk; i = Math.floor(t * a.fps * 1.4 + (e.hx || 0)) % a.frames.length; } // 박쥐 급강하·대장쥐 돌진은 공격 프레임을 빠르게 돌린다
+  else if (atk && e.st in ATK) { a = atk; i = Math.min(a.frames.length - 1, Math.floor((e.t || 0) * a.fps)); }
+  else {
+    for (const n of [...(ECLIP[e.st] || []), 'walk', 'patrol', 'idle']) { a = A(n); if (a && (n !== 'walk' || Math.abs(e.vx) > 12)) break; a = null; }
+    a ||= A('patrol') || A('idle'); if (!a) return null; const n = a.frames.length;
+    i = e.st === 'guard' || e.st === 'stun' || e.st === 'hurt' || e.st === 'dead' ? 0 : a.loop ? Math.floor(t * a.fps + (e.hx || 0)) % n : Math.min(n - 1, Math.floor((e.t || 0) * a.fps));
+  }
+  const f = a.frames[i], k = (ESC[key] || 1) / (f.sc || 2); return { f, k, up: f.py * k + 4, dn: (f.h - f.py) * k + 4, hw: (f.w / 2) * k + 4 };
 }
 // (0,0) = 적의 기준점(발 또는 몸 중심), 오른쪽을 향한 상태로 그린다 (방향 뒤집기는 부르는 쪽)
 export function drawEnemySprite(x, e, s, t) {

@@ -1,0 +1,32 @@
+{
+  "image": "kkukku_title.png",
+  "scale": 2,
+  "anchor": [
+    0.5,
+    0.94
+  ],
+  "frames": {
+    "title_0": {
+      "x": 0,
+      "y": 0,
+      "w": 256,
+      "h": 256
+    },
+    "title_1": {
+      "x": 256,
+      "y": 0,
+      "w": 256,
+      "h": 256
+    }
+  },
+  "animations": {
+    "sit": {
+      "frames": [
+        "title_0",
+        "title_1"
+      ],
+      "fps": 2,
+      "loop": true
+    }
+  }
+}

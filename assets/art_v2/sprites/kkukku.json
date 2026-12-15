@@ -6,6 +6,7 @@
     0.5,
     0.92
   ],
+  "styleSource": "B3_kkukku_sheet (100% unified with kkukku_starter)",
   "frames": {
     "idle_0": {
       "x": 0,
@@ -13,39 +14,111 @@
       "w": 192,
       "h": 192
     },
-    "run_0": {
+    "idle_1": {
       "x": 192,
       "y": 0,
       "w": 192,
       "h": 192
     },
-    "run_1": {
+    "idle_2": {
       "x": 384,
       "y": 0,
       "w": 192,
       "h": 192
     },
-    "jump_0": {
+    "idle_3": {
       "x": 576,
       "y": 0,
       "w": 192,
       "h": 192
     },
-    "cling_0": {
+    "run_0": {
       "x": 768,
       "y": 0,
       "w": 192,
       "h": 192
     },
-    "attack_0": {
+    "run_1": {
       "x": 960,
       "y": 0,
       "w": 192,
       "h": 192
     },
+    "run_2": {
+      "x": 0,
+      "y": 192,
+      "w": 192,
+      "h": 192
+    },
+    "run_3": {
+      "x": 192,
+      "y": 192,
+      "w": 192,
+      "h": 192
+    },
+    "jump_up": {
+      "x": 384,
+      "y": 192,
+      "w": 192,
+      "h": 192
+    },
+    "jump_fall": {
+      "x": 576,
+      "y": 192,
+      "w": 192,
+      "h": 192
+    },
+    "cling_0": {
+      "x": 768,
+      "y": 192,
+      "w": 192,
+      "h": 192
+    },
+    "cling_1": {
+      "x": 960,
+      "y": 192,
+      "w": 192,
+      "h": 192
+    },
+    "attack_0": {
+      "x": 0,
+      "y": 384,
+      "w": 192,
+      "h": 192
+    },
+    "attack_1": {
+      "x": 192,
+      "y": 384,
+      "w": 192,
+      "h": 192
+    },
+    "attack_2": {
+      "x": 384,
+      "y": 384,
+      "w": 192,
+      "h": 192
+    },
+    "attack_3": {
+      "x": 576,
+      "y": 384,
+      "w": 192,
+      "h": 192
+    },
     "hurt_0": {
-      "x": 1152,
-      "y": 0,
+      "x": 768,
+      "y": 384,
+      "w": 192,
+      "h": 192
+    },
+    "hurt_1": {
+      "x": 960,
+      "y": 384,
+      "w": 192,
+      "h": 192
+    },
+    "sit_0": {
+      "x": 0,
+      "y": 576,
       "w": 192,
       "h": 192
     }
@@ -53,46 +126,64 @@
   "animations": {
     "idle": {
       "frames": [
-        "idle_0"
+        "idle_0",
+        "idle_1",
+        "idle_2",
+        "idle_3"
       ],
-      "fps": 4,
+      "fps": 5,
       "loop": true
     },
     "run": {
       "frames": [
         "run_0",
-        "run_1"
+        "run_1",
+        "run_2",
+        "run_3"
       ],
-      "fps": 8,
+      "fps": 10,
       "loop": true
     },
     "jump": {
       "frames": [
-        "jump_0"
+        "jump_up",
+        "jump_fall"
       ],
       "fps": 6,
       "loop": false
     },
     "cling": {
       "frames": [
-        "cling_0"
+        "cling_0",
+        "cling_1"
       ],
       "fps": 6,
       "loop": true
     },
     "attack": {
       "frames": [
-        "attack_0"
+        "attack_0",
+        "attack_1",
+        "attack_2",
+        "attack_3"
       ],
       "fps": 12,
       "loop": false
     },
     "hurt": {
       "frames": [
-        "hurt_0"
+        "hurt_0",
+        "hurt_1"
       ],
-      "fps": 6,
+      "fps": 8,
       "loop": false
+    },
+    "sit": {
+      "frames": [
+        "sit_0"
+      ],
+      "fps": 4,
+      "loop": true
     }
   }
 }

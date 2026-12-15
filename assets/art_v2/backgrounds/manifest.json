@@ -24,7 +24,7 @@
     },
     "ch2_box": {
       "ready": true,
-      "seamlessX": false,
+      "seamlessX": true,
       "layers": [
         {
           "file": "backgrounds/bg_ch2_box.webp",
@@ -34,7 +34,7 @@
     },
     "ch3_toy": {
       "ready": true,
-      "seamlessX": false,
+      "seamlessX": true,
       "layers": [
         {
           "file": "backgrounds/bg_ch3_toy.webp",
@@ -44,7 +44,7 @@
     },
     "ch4_candy": {
       "ready": true,
-      "seamlessX": false,
+      "seamlessX": true,
       "layers": [
         {
           "file": "backgrounds/bg_ch4_candy.webp",
@@ -54,7 +54,7 @@
     },
     "ch5_castle": {
       "ready": true,
-      "seamlessX": false,
+      "seamlessX": true,
       "layers": [
         {
           "file": "backgrounds/bg_ch5_castle.webp",

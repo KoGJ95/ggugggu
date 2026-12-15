@@ -1,7 +1,7 @@
 // 챕터 데이터. 각 구역(segment)을 가로로 이어 붙여 하나의 챕터를 만든다.
 // # 벽  = 통과발판  S 스크래처벽  ~ 무너지는바닥  ^ 가시  C 톱니문  P 진자칼날  < > 연필깎이(연필 발사)
 // * 방울  h 츄르  G 황금츄르  X 왕츄르(최대체력+1)  K 방석(체크포인트)  @ 시작  E 출구  T 횃불
-// 1~6 발판 → a~f 철문   R 칼쥐  L 창쥐  V 박쥐  O 코브라  M 대장쥐  Z 보스
+// 1~6 발판 → a~f 철문   R 칼쥐  Q 문지기 칼쥐(정면은 막고 반격)  L 창쥐  V 박쥐  O 코브라  M 대장쥐  Z 보스
 import { T } from './world.js';
 
 function build(ch) {
@@ -20,7 +20,7 @@ function build(ch) {
     }
     for (const m of sg.movers || []) meta.movers.push({ x: (x0 + m.c) * T, y: (up + m.r) * T, w: m.w, dx: (m.dx || 0) * T, dy: (m.dy || 0) * T, period: m.period, ph: m.ph || 0 });
     for (const h of sg.hints || []) meta.hints.push({ x0: (x0 + h[0]) * T, x1: (x0 + h[1]) * T, ko: h[2], en: h[3] });
-    for (const k in sg.gates || {}) { const g = sg.gates[k]; meta.gates[si * 8 + k.charCodeAt(0) - 96] = { hold: g.hold || 0, arena: g.arena ? g.arena.map((c) => (x0 + c) * T) : null }; }
+    for (const k in sg.gates || {}) { const g = sg.gates[k]; meta.gates[si * 8 + k.charCodeAt(0) - 96] = { hold: g.hold || 0, arena: g.arena ? g.arena.map((c) => (x0 + c) * T) : null, keeper: !!g.keeper }; }
     if (sg.shadow) meta.shadow.push([(x0 + sg.shadow[0]) * T, (x0 + sg.shadow[1]) * T]);
     if (sg.boss) meta.arena = sg.boss.map((c) => (x0 + c) * T);
     x0 += w;
@@ -32,7 +32,7 @@ function build(ch) {
   for (let x = 0; x < grid[0].length; x++) for (let y = H - 2; y >= 0; y--) {
     const c = grid[y][x];
     if (c === 'K' || c === '@') { let q = y; while (q < H - 1 && !solid(grid[q + 1][x])) q++; if (q === H - 1) meta.issues.push(`방석 아래 바닥 없음 ${x},${y}`); else { grid[y][x] = '.'; grid[q][x] = c; } }
-    else if ('^RLOMZE'.includes(c) || (c >= '\ue000' && c < '\ue100')) { if (!solid(grid[y + 1][x]) && grid[y + 1][x] !== '=') meta.issues.push(`떠 있음 ${c} ${x},${y}`); }
+    else if ('^RQLOMZE'.includes(c) || (c >= '\ue000' && c < '\ue100')) { if (!solid(grid[y + 1][x]) && grid[y + 1][x] !== '=') meta.issues.push(`떠 있음 ${c} ${x},${y}`); }
   }
   for (let y = 0; y < H; y++) rows[y] = grid[y].join('');
   return { ...ch, segs: undefined, map: rows, meta };
@@ -152,8 +152,8 @@ const CH2 = {
 ..............................b...
 ...........h.........R........b..K
 ##################################`,
-      gates: { b: { arena: [0, 29] } },
-      hints: [[2, 16, '적이 번뜩일 때 {parry} → 패링 성공 후 {atk} 은 피해 2배', 'When a foe flashes, {parry} → then {atk} for double damage']] },
+      gates: { b: { arena: [0, 29], keeper: 1 } }, // 문지기 칼쥐: 정면 연타는 막고 반격, 패링·등 뒤에는 크게 무너진다
+      hints: [[2, 16, '방패 쥐는 정면 공격을 막는다! 번뜩일 때 {parry}, 또는 등 뒤로', 'Shield rats block attacks from the front! {parry} when they flash, or get behind them']] },
     { m: `
 ......................................
 ........C.......C...C.......C...C.....
@@ -212,7 +212,7 @@ const CH2 = {
 ....T.....S###......T..........T.......T..
 ..........S###........................c...
 ......................................c...
-..................R..........L........c.E.
+..................Q..........L........c.E.
 ##########################################`,
       gates: { c: { arena: [12, 37] } },
       hints: [[14, 20, '둘을 한꺼번에 상대하지 말고 {dash} 로 거리를 벌리자', "Don't fight both at once — {dash} to make space"]] },
@@ -311,9 +311,9 @@ const CH3 = {
 .........................................
 .......................................a.
 .......................................a.
-....h.......L............R.............a.
+....h.......L............Q.............a.
 #########################################`,
-  gates: { a: { arena: [0, 38] } } },
+  gates: { a: { arena: [0, 38] } }, hints: [[14, 24, '방패 쥐는 정면 공격을 막는다! 번뜩일 때 {parry}, 또는 등 뒤로', 'Shield rats block attacks from the front! {parry} when they flash, or get behind them']] },
     { m: `
 ........................................
 ..T........T..........T.........T.......
@@ -450,7 +450,7 @@ const CH5 = {
 ...............C....C....C.............#..
 ...............C....C....C.............b..
 ...............C....C....C.............b..
-...2.......^^^.C....C....C...~~~~~.....b..
+.K.2.......^^^.C....C....C...~~~~~.....b..
 #############################.....########
 #############################.....########`, base: 1, gates: { b: { hold: 9 } } },
     { m: `
@@ -460,9 +460,9 @@ const CH5 = {
 ...................G.......................
 ..................===....................a.
 ................===......................a.
-....h.......R..........L.......R.........a.
+....h.......Q..........L.......R.........a.
 ###########################################`,
-  gates: { a: { arena: [0, 40] } } },
+  gates: { a: { arena: [0, 40] } }, hints: [[2, 11, '방패 쥐는 정면 공격을 막는다! 번뜩일 때 {parry}, 또는 등 뒤로', 'Shield rats block attacks from the front! {parry} when they flash, or get behind them']] },
     { m: `
 ..........................................
 ...............*........*.................

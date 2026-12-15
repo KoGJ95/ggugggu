@@ -7,27 +7,99 @@
     0.92
   ],
   "frames": {
-    "rat_patrol": {
+    "rat_walk_0": {
       "x": 0,
       "y": 0,
       "w": 160,
       "h": 160
     },
-    "rat_strike": {
+    "rat_walk_1": {
       "x": 160,
       "y": 0,
       "w": 160,
       "h": 160
     },
-    "bat_up": {
+    "rat_walk_2": {
       "x": 320,
       "y": 0,
       "w": 160,
       "h": 160
     },
-    "bat_down": {
+    "rat_walk_3": {
       "x": 480,
       "y": 0,
+      "w": 160,
+      "h": 160
+    },
+    "rat_atk_0": {
+      "x": 640,
+      "y": 0,
+      "w": 160,
+      "h": 160
+    },
+    "rat_atk_1": {
+      "x": 800,
+      "y": 0,
+      "w": 160,
+      "h": 160
+    },
+    "rat_atk_2": {
+      "x": 960,
+      "y": 0,
+      "w": 160,
+      "h": 160
+    },
+    "rat_atk_3": {
+      "x": 1120,
+      "y": 0,
+      "w": 160,
+      "h": 160
+    },
+    "bat_walk_0": {
+      "x": 0,
+      "y": 160,
+      "w": 160,
+      "h": 160
+    },
+    "bat_walk_1": {
+      "x": 160,
+      "y": 160,
+      "w": 160,
+      "h": 160
+    },
+    "bat_walk_2": {
+      "x": 320,
+      "y": 160,
+      "w": 160,
+      "h": 160
+    },
+    "bat_walk_3": {
+      "x": 480,
+      "y": 160,
+      "w": 160,
+      "h": 160
+    },
+    "bat_atk_0": {
+      "x": 640,
+      "y": 160,
+      "w": 160,
+      "h": 160
+    },
+    "bat_atk_1": {
+      "x": 800,
+      "y": 160,
+      "w": 160,
+      "h": 160
+    },
+    "bat_atk_2": {
+      "x": 960,
+      "y": 160,
+      "w": 160,
+      "h": 160
+    },
+    "bat_atk_3": {
+      "x": 1120,
+      "y": 160,
       "w": 160,
       "h": 160
     }
@@ -36,14 +108,40 @@
     "rat": {
       "patrol": {
         "frames": [
-          "rat_patrol"
+          "rat_walk_0",
+          "rat_walk_1",
+          "rat_walk_2",
+          "rat_walk_3"
         ],
-        "fps": 6,
+        "fps": 8,
+        "loop": true
+      },
+      "walk": {
+        "frames": [
+          "rat_walk_0",
+          "rat_walk_1",
+          "rat_walk_2",
+          "rat_walk_3"
+        ],
+        "fps": 8,
         "loop": true
       },
       "strike": {
         "frames": [
-          "rat_strike"
+          "rat_atk_0",
+          "rat_atk_1",
+          "rat_atk_2",
+          "rat_atk_3"
+        ],
+        "fps": 10,
+        "loop": false
+      },
+      "attack": {
+        "frames": [
+          "rat_atk_0",
+          "rat_atk_1",
+          "rat_atk_2",
+          "rat_atk_3"
         ],
         "fps": 10,
         "loop": false
@@ -56,11 +154,43 @@
       ],
       "patrol": {
         "frames": [
-          "bat_up",
-          "bat_down"
+          "bat_walk_0",
+          "bat_walk_1",
+          "bat_walk_2",
+          "bat_walk_3"
         ],
         "fps": 8,
         "loop": true
+      },
+      "walk": {
+        "frames": [
+          "bat_walk_0",
+          "bat_walk_1",
+          "bat_walk_2",
+          "bat_walk_3"
+        ],
+        "fps": 8,
+        "loop": true
+      },
+      "strike": {
+        "frames": [
+          "bat_atk_0",
+          "bat_atk_1",
+          "bat_atk_2",
+          "bat_atk_3"
+        ],
+        "fps": 10,
+        "loop": false
+      },
+      "attack": {
+        "frames": [
+          "bat_atk_0",
+          "bat_atk_1",
+          "bat_atk_2",
+          "bat_atk_3"
+        ],
+        "fps": 10,
+        "loop": false
       }
     }
   }
