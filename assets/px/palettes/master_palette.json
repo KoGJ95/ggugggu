@@ -1,0 +1,70 @@
+{
+  "name": "GGUGGGU Pixel Art Master Palette",
+  "version": "1.0",
+  "resolution": { "baseW": 640, "baseH": 360, "tileSize": 32, "worldTileSize": 48 },
+  "common": {
+    "outline": ["#241926", "#3B283C", "#6B536E", "#FFFDF7"],
+    "kkukku": {
+      "fur": ["#332928", "#4A3F3B", "#6E5E54", "#948274"],
+      "white": ["#E3D9D4", "#FFF9F0"],
+      "face": ["#A8C957", "#D9EB82", "#F0A8AD", "#C4746C"],
+      "scarf_red": ["#B32D3B", "#E6484E", "#FF757A"]
+    },
+    "kkukku_gold_swap": {
+      "#332928": "#7D4912",
+      "#4A3F3B": "#B8741D",
+      "#6E5E54": "#E8B038",
+      "#948274": "#FFE885"
+    },
+    "kkukku_shadow_swap": {
+      "#332928": "#341F5E",
+      "#4A3F3B": "#53308C",
+      "#6E5E54": "#7D56BA",
+      "#948274": "#A884E0",
+      "#FFF9F0": "#D4B3FF",
+      "#E3D9D4": "#B08EE6",
+      "#A8C957": "#FFFDF7",
+      "#D9EB82": "#FFFDF7"
+    },
+    "ui_fx": {
+      "gold": ["#9E5E1A", "#E09B2D", "#FFD954", "#FFF3B0"],
+      "pink": ["#C9365E", "#FF6B8B", "#FFB3C6"],
+      "cyan": ["#3FA9D6", "#7EE8FA", "#D6FAFF"],
+      "magic": ["#53308C", "#8D5FD3", "#D4B3FF"]
+    }
+  },
+  "chapters": {
+    "ch1_hills": {
+      "sky": ["#5C9BE6", "#8ECAF7", "#C8EBFF", "#FFF0D4"],
+      "hills_bg": ["#8ECBA8", "#B8E3C8", "#D9F2DF"],
+      "terrain_quilt": ["#285452", "#468A7E", "#63B0A0", "#89CFC0"],
+      "trim_cream": ["#CFAF84", "#E8D3B0", "#FFF6E6"],
+      "rope_scratcher": ["#7D5029", "#B37A42", "#D9A86C", "#F2CFA0"],
+      "accents": ["#FF8FA8", "#FFE07D", "#A8B8FF"]
+    },
+    "ch2_box": {
+      "wall": ["#E8C894", "#F7DDA8", "#FFF0CE"],
+      "terrain_box": ["#6E4622", "#8A5E30", "#BD8B4E", "#E3B474"],
+      "tape": ["#D6C29E", "#F5E5C4"],
+      "pencils": ["#E6484E", "#4D9BE6", "#FFD954", "#5AC484"]
+    },
+    "ch3_toy": {
+      "wall": ["#F2BEB0", "#F7CFC0", "#FFEBD6"],
+      "blocks": ["#F29999", "#7EC8ED", "#FFD670", "#87D6A3", "#BFA6F2"],
+      "wood_shade": ["#6E3F3B", "#9E6354", "#D49B74"],
+      "burr": ["#784A20", "#B87E40", "#E0AE6E"]
+    },
+    "ch4_candy": {
+      "sky": ["#FF9EC7", "#FFC7DE", "#FFF0E0"],
+      "cake": ["#8F5736", "#CC8F5C", "#F2C08D", "#FFF7EB"],
+      "icing": ["#B83B6B", "#D94E85", "#FF82B2", "#FFB8D4"],
+      "mirror": ["#7EC8ED", "#C7ECFF", "#FFFDF7"]
+    },
+    "ch5_castle": {
+      "sky": ["#7F96F2", "#B5BBFF", "#E3CEFF", "#FFE8F5"],
+      "marble": ["#54478A", "#6E61A8", "#A89CE0", "#D5CEFA", "#F5F2FF"],
+      "gold_trim": ["#9E5E1A", "#C98A24", "#FFD954", "#FFF3B0"],
+      "rainbow": ["#FF8FA8", "#FFB87D", "#FFE885", "#9EE8A8", "#8ED4FF", "#C4A6FF"]
+    }
+  }
+}

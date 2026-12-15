@@ -1,0 +1,612 @@
+{
+  "meta": {
+    "image": "fx.png",
+    "size": {
+      "w": 512,
+      "h": 288
+    },
+    "tileSize": 32,
+    "palette": "palettes/master_palette.json",
+    "totalFrames": 46
+  },
+  "frames": {
+    "fx_claw1_0": {
+      "x": 0,
+      "y": 0,
+      "w": 48,
+      "h": 48,
+      "pivot": {
+        "x": 20,
+        "y": 24
+      }
+    },
+    "fx_claw1_1": {
+      "x": 48,
+      "y": 0,
+      "w": 48,
+      "h": 48,
+      "pivot": {
+        "x": 20,
+        "y": 24
+      }
+    },
+    "fx_claw1_2": {
+      "x": 96,
+      "y": 0,
+      "w": 48,
+      "h": 48,
+      "pivot": {
+        "x": 20,
+        "y": 24
+      }
+    },
+    "fx_claw2_0": {
+      "x": 144,
+      "y": 0,
+      "w": 48,
+      "h": 48,
+      "pivot": {
+        "x": 20,
+        "y": 24
+      }
+    },
+    "fx_claw2_1": {
+      "x": 192,
+      "y": 0,
+      "w": 48,
+      "h": 48,
+      "pivot": {
+        "x": 20,
+        "y": 24
+      }
+    },
+    "fx_claw2_2": {
+      "x": 240,
+      "y": 0,
+      "w": 48,
+      "h": 48,
+      "pivot": {
+        "x": 20,
+        "y": 24
+      }
+    },
+    "fx_claw3_0": {
+      "x": 288,
+      "y": 0,
+      "w": 48,
+      "h": 48,
+      "pivot": {
+        "x": 20,
+        "y": 24
+      }
+    },
+    "fx_claw3_1": {
+      "x": 336,
+      "y": 0,
+      "w": 48,
+      "h": 48,
+      "pivot": {
+        "x": 20,
+        "y": 24
+      }
+    },
+    "fx_claw3_2": {
+      "x": 384,
+      "y": 0,
+      "w": 48,
+      "h": 48,
+      "pivot": {
+        "x": 20,
+        "y": 24
+      }
+    },
+    "fx_spin_0": {
+      "x": 432,
+      "y": 0,
+      "w": 64,
+      "h": 64,
+      "pivot": {
+        "x": 32,
+        "y": 32
+      }
+    },
+    "fx_spin_1": {
+      "x": 0,
+      "y": 64,
+      "w": 64,
+      "h": 64,
+      "pivot": {
+        "x": 32,
+        "y": 32
+      }
+    },
+    "fx_spin_2": {
+      "x": 64,
+      "y": 64,
+      "w": 64,
+      "h": 64,
+      "pivot": {
+        "x": 32,
+        "y": 32
+      }
+    },
+    "fx_parry_0": {
+      "x": 128,
+      "y": 64,
+      "w": 64,
+      "h": 64,
+      "pivot": {
+        "x": 32,
+        "y": 32
+      }
+    },
+    "fx_parry_1": {
+      "x": 192,
+      "y": 64,
+      "w": 64,
+      "h": 64,
+      "pivot": {
+        "x": 32,
+        "y": 32
+      }
+    },
+    "fx_parry_2": {
+      "x": 256,
+      "y": 64,
+      "w": 64,
+      "h": 64,
+      "pivot": {
+        "x": 32,
+        "y": 32
+      }
+    },
+    "fx_parry_3": {
+      "x": 320,
+      "y": 64,
+      "w": 64,
+      "h": 64,
+      "pivot": {
+        "x": 32,
+        "y": 32
+      }
+    },
+    "fx_hit_0": {
+      "x": 384,
+      "y": 64,
+      "w": 32,
+      "h": 32,
+      "pivot": {
+        "x": 16,
+        "y": 16
+      }
+    },
+    "fx_hit_1": {
+      "x": 416,
+      "y": 64,
+      "w": 32,
+      "h": 32,
+      "pivot": {
+        "x": 16,
+        "y": 16
+      }
+    },
+    "fx_hit_2": {
+      "x": 448,
+      "y": 64,
+      "w": 32,
+      "h": 32,
+      "pivot": {
+        "x": 16,
+        "y": 16
+      }
+    },
+    "fx_cloud_jump_0": {
+      "x": 0,
+      "y": 128,
+      "w": 48,
+      "h": 24,
+      "pivot": {
+        "x": 24,
+        "y": 12
+      }
+    },
+    "fx_cloud_jump_1": {
+      "x": 48,
+      "y": 128,
+      "w": 48,
+      "h": 24,
+      "pivot": {
+        "x": 24,
+        "y": 12
+      }
+    },
+    "fx_cloud_jump_2": {
+      "x": 96,
+      "y": 128,
+      "w": 48,
+      "h": 24,
+      "pivot": {
+        "x": 24,
+        "y": 12
+      }
+    },
+    "fx_cloud_jump_3": {
+      "x": 144,
+      "y": 128,
+      "w": 48,
+      "h": 24,
+      "pivot": {
+        "x": 24,
+        "y": 12
+      }
+    },
+    "fx_dust_0": {
+      "x": 192,
+      "y": 128,
+      "w": 24,
+      "h": 16,
+      "pivot": {
+        "x": 12,
+        "y": 14
+      }
+    },
+    "fx_dust_1": {
+      "x": 216,
+      "y": 128,
+      "w": 24,
+      "h": 16,
+      "pivot": {
+        "x": 12,
+        "y": 14
+      }
+    },
+    "fx_dust_2": {
+      "x": 240,
+      "y": 128,
+      "w": 24,
+      "h": 16,
+      "pivot": {
+        "x": 12,
+        "y": 14
+      }
+    },
+    "fx_dust_3": {
+      "x": 264,
+      "y": 128,
+      "w": 24,
+      "h": 16,
+      "pivot": {
+        "x": 12,
+        "y": 14
+      }
+    },
+    "fx_wave_0": {
+      "x": 288,
+      "y": 128,
+      "w": 32,
+      "h": 32,
+      "pivot": {
+        "x": 16,
+        "y": 30
+      }
+    },
+    "fx_wave_1": {
+      "x": 320,
+      "y": 128,
+      "w": 32,
+      "h": 32,
+      "pivot": {
+        "x": 16,
+        "y": 30
+      }
+    },
+    "fx_wave_2": {
+      "x": 352,
+      "y": 128,
+      "w": 32,
+      "h": 32,
+      "pivot": {
+        "x": 16,
+        "y": 30
+      }
+    },
+    "fx_orb_enemy_0": {
+      "x": 384,
+      "y": 128,
+      "w": 24,
+      "h": 24,
+      "pivot": {
+        "x": 12,
+        "y": 12
+      }
+    },
+    "fx_orb_enemy_1": {
+      "x": 408,
+      "y": 128,
+      "w": 24,
+      "h": 24,
+      "pivot": {
+        "x": 12,
+        "y": 12
+      }
+    },
+    "fx_orb_enemy_2": {
+      "x": 432,
+      "y": 128,
+      "w": 24,
+      "h": 24,
+      "pivot": {
+        "x": 12,
+        "y": 12
+      }
+    },
+    "fx_orb_reflected_0": {
+      "x": 456,
+      "y": 128,
+      "w": 24,
+      "h": 24,
+      "pivot": {
+        "x": 12,
+        "y": 12
+      }
+    },
+    "fx_orb_reflected_1": {
+      "x": 480,
+      "y": 128,
+      "w": 24,
+      "h": 24,
+      "pivot": {
+        "x": 12,
+        "y": 12
+      }
+    },
+    "fx_orb_reflected_2": {
+      "x": 0,
+      "y": 160,
+      "w": 24,
+      "h": 24,
+      "pivot": {
+        "x": 12,
+        "y": 12
+      }
+    },
+    "fx_pillar_warn_0": {
+      "x": 24,
+      "y": 160,
+      "w": 40,
+      "h": 128,
+      "pivot": {
+        "x": 20,
+        "y": 128
+      }
+    },
+    "fx_pillar_warn_1": {
+      "x": 64,
+      "y": 160,
+      "w": 40,
+      "h": 128,
+      "pivot": {
+        "x": 20,
+        "y": 128
+      }
+    },
+    "fx_pillar_0": {
+      "x": 104,
+      "y": 160,
+      "w": 40,
+      "h": 128,
+      "pivot": {
+        "x": 20,
+        "y": 128
+      }
+    },
+    "fx_pillar_1": {
+      "x": 144,
+      "y": 160,
+      "w": 40,
+      "h": 128,
+      "pivot": {
+        "x": 20,
+        "y": 128
+      }
+    },
+    "fx_pillar_2": {
+      "x": 184,
+      "y": 160,
+      "w": 40,
+      "h": 128,
+      "pivot": {
+        "x": 20,
+        "y": 128
+      }
+    },
+    "fx_pillar_3": {
+      "x": 224,
+      "y": 160,
+      "w": 40,
+      "h": 128,
+      "pivot": {
+        "x": 20,
+        "y": 128
+      }
+    },
+    "fx_venom_0": {
+      "x": 264,
+      "y": 160,
+      "w": 16,
+      "h": 12,
+      "pivot": {
+        "x": 8,
+        "y": 6
+      }
+    },
+    "fx_venom_1": {
+      "x": 280,
+      "y": 160,
+      "w": 16,
+      "h": 12,
+      "pivot": {
+        "x": 8,
+        "y": 6
+      }
+    },
+    "fx_ghost_0": {
+      "x": 296,
+      "y": 160,
+      "w": 24,
+      "h": 32,
+      "pivot": {
+        "x": 12,
+        "y": 16
+      }
+    },
+    "fx_ghost_1": {
+      "x": 320,
+      "y": 160,
+      "w": 24,
+      "h": 32,
+      "pivot": {
+        "x": 12,
+        "y": 16
+      }
+    }
+  },
+  "animations": {
+    "fx_claw1": {
+      "frames": [
+        "fx_claw1_0",
+        "fx_claw1_1",
+        "fx_claw1_2"
+      ],
+      "fps": 18,
+      "loop": false
+    },
+    "fx_claw2": {
+      "frames": [
+        "fx_claw2_0",
+        "fx_claw2_1",
+        "fx_claw2_2"
+      ],
+      "fps": 18,
+      "loop": false
+    },
+    "fx_claw3": {
+      "frames": [
+        "fx_claw3_0",
+        "fx_claw3_1",
+        "fx_claw3_2"
+      ],
+      "fps": 18,
+      "loop": false
+    },
+    "fx_spin": {
+      "frames": [
+        "fx_spin_0",
+        "fx_spin_1",
+        "fx_spin_2"
+      ],
+      "fps": 20,
+      "loop": true
+    },
+    "fx_parry": {
+      "frames": [
+        "fx_parry_0",
+        "fx_parry_1",
+        "fx_parry_2",
+        "fx_parry_3"
+      ],
+      "fps": 18,
+      "loop": false
+    },
+    "fx_hit": {
+      "frames": [
+        "fx_hit_0",
+        "fx_hit_1",
+        "fx_hit_2"
+      ],
+      "fps": 18,
+      "loop": false
+    },
+    "fx_cloud_jump": {
+      "frames": [
+        "fx_cloud_jump_0",
+        "fx_cloud_jump_1",
+        "fx_cloud_jump_2",
+        "fx_cloud_jump_3"
+      ],
+      "fps": 14,
+      "loop": false
+    },
+    "fx_dust": {
+      "frames": [
+        "fx_dust_0",
+        "fx_dust_1",
+        "fx_dust_2",
+        "fx_dust_3"
+      ],
+      "fps": 14,
+      "loop": false
+    },
+    "fx_wave": {
+      "frames": [
+        "fx_wave_0",
+        "fx_wave_1",
+        "fx_wave_2"
+      ],
+      "fps": 14,
+      "loop": true
+    },
+    "fx_orb_enemy": {
+      "frames": [
+        "fx_orb_enemy_0",
+        "fx_orb_enemy_1",
+        "fx_orb_enemy_2"
+      ],
+      "fps": 12,
+      "loop": true
+    },
+    "fx_orb_reflected": {
+      "frames": [
+        "fx_orb_reflected_0",
+        "fx_orb_reflected_1",
+        "fx_orb_reflected_2"
+      ],
+      "fps": 12,
+      "loop": true
+    },
+    "fx_pillar_warn": {
+      "frames": [
+        "fx_pillar_warn_0",
+        "fx_pillar_warn_1"
+      ],
+      "fps": 10,
+      "loop": true
+    },
+    "fx_pillar": {
+      "frames": [
+        "fx_pillar_0",
+        "fx_pillar_1",
+        "fx_pillar_2",
+        "fx_pillar_3"
+      ],
+      "fps": 14,
+      "loop": false
+    },
+    "fx_venom": {
+      "frames": [
+        "fx_venom_0",
+        "fx_venom_1"
+      ],
+      "fps": 10,
+      "loop": true
+    },
+    "fx_ghost": {
+      "frames": [
+        "fx_ghost_0",
+        "fx_ghost_1"
+      ],
+      "fps": 4,
+      "loop": true
+    }
+  }
+}

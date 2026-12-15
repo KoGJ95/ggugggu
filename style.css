@@ -63,3 +63,7 @@ label{display:flex;justify-content:space-between;align-items:center;gap:1em;widt
 @media (pointer:coarse) and (max-height:500px),(max-width:900px) and (max-height:500px){#boss{bottom:auto;top:calc(17vh + env(safe-area-inset-top));width:min(46vw,440px)}#boss b{font-size:1.05em}}
 /* 아주 낮은 화면(640×360 등): 클리어 화면을 압축해 아래 버튼이 잘리지 않게 */
 @media (max-height:400px){#clear{gap:.25em;padding-top:max(1.5vh,env(safe-area-inset-top));padding-bottom:max(1.5vh,env(safe-area-inset-bottom))}#clear h2{font-size:1.7em}#rank{font-size:3.4em}#clear dl{font-size:.82em;line-height:1.25}#clear small,#place{font-size:.8em}#clear button{padding:.3em .9em}#clear button.big{font-size:1.05em}#name{padding:.25em .7em}}
+/* 픽셀아트 모드 HUD: 알약 상자 없이 1px 진한 자두색 외곽선만 (STYLE_BIBLE 1-6) */
+.px .hl,.px .hr{background:none;box-shadow:none;color:#fffdf7;text-shadow:1px 0 #241926,-1px 0 #241926,0 1px #241926,0 -1px #241926,1px 1px #241926,-1px -1px #241926,1px -1px #241926,-1px 1px #241926}
+.px #hp .pxui{margin-right:calc(var(--pk)*2px)}.px #lives .pxui{margin-right:calc(var(--pk)*1px)}
+.px .tb.rw,.px .tb.ps{color:transparent}.px .tb.rw::before,.px .tb.ps::before{margin-top:.15em}
