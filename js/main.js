@@ -1,0 +1,269 @@
+import './compat.js';
+import { World, DT, isEnemy } from './world.js';
+import { LEVELS } from './levels.js';
+import { View } from './view.js';
+import { OUTFITS, CatRig } from './rig.js';
+import { THEMES, paintSky, paintLayers, LAYER } from './art.js';
+import { initAudio, setVolume, sfx, music, setIntense, duck, suspend, purr } from './audio.js';
+import { clamp, fmtTime, fmtTimeMs, lerp } from './util.js';
+
+const $ = (s) => document.querySelector(s), $$ = (s) => [...document.querySelectorAll(s)];
+const LIMIT = 1800, LIVES = 9, KEY = 'kkukku-save-1';
+// GitHub Pages 같은 정적 호스팅에는 순위표 서버가 없다 → 이 기기에 기록을 저장한다 (배포 스크립트가 meta를 넣는다)
+const STATIC = document.querySelector('meta[name=kk-host]')?.content === 'static' || location.protocol === 'file:', SKEY = 'kkukku-scores-1';
+function localScores() { try { return JSON.parse(localStorage.getItem(SKEY)) || {}; } catch { return {}; } }
+async function getScores() { if (STATIC) return localScores(); return (await fetch('api/scores')).json(); }
+async function postScore(row) {
+  if (!STATIC) { const q = await fetch('api/scores', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(row) }); if (!q.ok) throw new Error(q.status); return q.json(); }
+  const d = localScores(), k = String(row.chapter), name = String(row.name).slice(0, 12), old = (d[k] || []).find((r) => r.name === name); let e = { name, time: row.time, rank: row.rank, gold: row.gold };
+  if (old && old.time <= e.time) e = old; d[k] = [...(d[k] || []).filter((r) => r.name !== name), e].sort((a, b) => a.time - b.time).slice(0, 20);
+  try { localStorage.setItem(SKEY, JSON.stringify(d)); } catch { /* 저장 불가 */ } const i = d[k].indexOf(e); return { place: i < 0 ? null : i + 1 };
+}
+if (STATIC) { const h = document.querySelector('#ranking h2'), s = document.querySelector('#ranking .sub'); h.dataset.ko = '내 기록'; h.dataset.en = 'My Records'; s.dataset.ko = '이 기기에서 세운 장별 최고 기록이에요'; s.dataset.en = 'Best times on this device'; document.querySelector('#title [data-go=ranking]').dataset.ko = '내 기록'; document.querySelector('#title [data-go=ranking]').dataset.en = 'Records'; const nb = document.querySelector('#nameForm button'); nb.dataset.ko = '기록 남기기'; nb.dataset.en = 'Save'; }
+const DEF = { open: 1, run: null, best: {}, gold: {}, goldIds: {}, hearts: [], bells: 0, owned: ['red', 'none'], outfit: 'red', name: '', done: false, set: { music: 0.7, sfx: 0.9, easy: false, shake: true, lang: (navigator.language || 'ko').startsWith('ko') ? 'ko' : 'en' } };
+let save = load();
+function load() { try { const s = JSON.parse(localStorage.getItem(KEY)); return s ? { ...DEF, ...s, set: { ...DEF.set, ...s.set } } : JSON.parse(JSON.stringify(DEF)); } catch { return JSON.parse(JSON.stringify(DEF)); } }
+function store() { try { localStorage.setItem(KEY, JSON.stringify(save)); } catch { /* 사생활 보호 모드 등 */ } }
+// 황금 츄르 간식장: 모은 개수에 따라 능력이 영구히 열린다
+const PERKS = [
+  { n: 2, id: 'paw', ko: '말랑 젤리 발바닥', en: 'Squishy Toe Beans', dko: '최대 체력 +1', den: 'Max health +1' },
+  { n: 4, id: 'zoom', ko: '우다다 본능', en: 'The Zoomies', dko: '대시를 두 배 빨리 다시 쓴다', den: 'Dash recharges twice as fast' },
+  { n: 6, id: 'claw', ko: '매서운 냥펀치', en: 'Mighty Claw', dko: '3연타 마지막 공격 피해 +1', den: 'Combo finisher damage +1' },
+  { n: 8, id: 'ten', ko: '비밀의 열 번째 목숨', en: 'The Secret Tenth Life', dko: '목숨이 10개가 된다', den: 'You have 10 lives' },
+  { n: 10, id: 'photo', ko: '황금 꾸꾸', en: 'Golden Kkukku', dko: '황금 의상 + 엔딩에 숨겨진 사진', den: 'Golden outfit + a hidden photo in the ending' },
+];
+const GOLD_MAX = LEVELS.reduce((a, l) => a + [...l.map.join('')].filter((c) => c === 'G').length, 0);
+for (const c in save.gold) if (!save.goldIds[c]) save.goldIds[c] = Array.from({ length: save.gold[c] }, (_, i) => i); // 예전 저장 이어받기
+const golds = () => Object.values(save.goldIds).reduce((a, v) => a + v.length, 0), perk = (id) => golds() >= PERKS.find((p) => p.id === id).n;
+const maxLives = () => (perk('ten') ? LIVES + 1 : LIVES);
+const L = (ko, en) => (save.set.lang === 'ko' ? ko : en);
+
+const view = new View($('#game'));
+let mode = 'title', w = null, ci = 0, lives = LIVES, used = 0, isRun = false, acc = 0, freeze = 0, slow = 0, last = 0, screen = null, backTo = 'title', device = 'key', rw = null, hintOn = null, chTime = 0, prev = { x: 0, y: 0, t: 0 };
+
+// ───────── 입력 ─────────
+const KEYS = { ArrowLeft: 'l', KeyA: 'l', ArrowRight: 'r', KeyD: 'r', ArrowUp: 'u', KeyW: 'u', ArrowDown: 'd', KeyS: 'd', Space: 'jump', KeyZ: 'jump', KeyX: 'atk', KeyJ: 'atk', KeyC: 'parry', KeyK: 'parry', KeyV: 'dash', KeyL: 'dash', ShiftLeft: 'walk', ShiftRight: 'walk', KeyR: 'rewind' };
+const down = new Set(), hold = {}, edge = {}, pad = {}, tch = {}; let padPrev = {};
+const press = (b) => { edge[b] = true; };
+const isDown = (b) => !!(hold[b] || pad[b] || tch[b]);
+addEventListener('keydown', (e) => {
+  if (e.target.matches && e.target.matches('input:not([type=range])')) return;
+  initAudio();
+  if (screen) { menuKey(e); return; }
+  if (e.code === 'Escape' || e.code === 'KeyP') { if (!e.repeat) pause(); return; }
+  const b = KEYS[e.code]; if (!b || e.metaKey || e.ctrlKey) return; e.preventDefault(); if (e.repeat) return;
+  setDevice('key'); down.add(e.code); hold[b] = true; press(b); if (b === 'rewind' && mode === 'play') startRewind();
+});
+addEventListener('keyup', (e) => { const b = KEYS[e.code]; down.delete(e.code); if (b) hold[b] = [...down].some((c) => KEYS[c] === b); });
+const clearInput = () => { down.clear(); for (const o of [hold, edge, tch]) for (const k in o) o[k] = false; };
+addEventListener('blur', () => { clearInput(); pause(); });
+document.addEventListener('visibilitychange', () => { if (document.hidden) { pause(); suspend(true); } else suspend(false); });
+addEventListener('pointerdown', (e) => { initAudio(); if (e.pointerType === 'touch') setDevice('touch'); }, true);
+addEventListener('pointerup', initAudio, true); addEventListener('click', initAudio, true); // iOS는 손을 뗄 때 소리가 풀린다
+addEventListener('contextmenu', (e) => e.preventDefault());
+// 화면 확대 막기: iOS는 viewport의 확대 금지를 무시하므로 두 손가락·두 번 탭 제스처를 직접 막는다
+for (const t of ['gesturestart', 'gesturechange', 'gestureend', 'dblclick']) document.addEventListener(t, (e) => e.preventDefault(), { passive: false });
+const onPad = (e) => e.target.closest?.('#touch') || e.target.id === 'game';
+document.addEventListener('touchstart', (e) => { if (e.cancelable && (onPad(e) || e.touches.length > 1)) e.preventDefault(); }, { passive: false });
+document.addEventListener('touchmove', (e) => { if (e.cancelable && (onPad(e) || e.touches.length > 1)) e.preventDefault(); }, { passive: false });
+// 그래도 확대되었다면 원래 크기로 되돌린다
+const vv = window.visualViewport, vpMeta = $('meta[name=viewport]'), VP = vpMeta.content; let vvT = 0;
+const unzoom = () => { if (!vv || vv.scale < 1.02 || document.activeElement?.tagName === 'INPUT') return; vpMeta.content = VP + ',minimum-scale=1'; setTimeout(() => { vpMeta.content = VP; scrollTo(0, 0); }, 60); };
+vv?.addEventListener('resize', () => { clearTimeout(vvT); vvT = setTimeout(unzoom, 250); }); addEventListener('focusout', () => setTimeout(unzoom, 300));
+function setDevice(d) { if (device === d) return; device = d; hintOn = null; $('#touch').hidden = !(d === 'touch' && mode === 'play' && !screen); keysPanel(); }
+{ // 터치: 왼쪽은 조이스틱(살짝 밀면 살금살금), 오른쪽은 버튼
+  const st = $('#stick'), k = st.firstElementChild; let id = null;
+  const mv = (e) => { const r = k.getBoundingClientRect(), R = r.width / 2, dx = (e.clientX - r.left - R) / R, dy = (e.clientY - r.top - R) / R, m = Math.hypot(dx, dy), c = Math.min(1, 1 / (m || 1)), x = dx * c, y = dy * c; k.style.setProperty('--x', 50 + x * 32 + '%'); k.style.setProperty('--y', 50 + y * 32 + '%'); const was = tch.d; tch.l = x < -0.22; tch.r = x > 0.22; tch.u = y < -0.55; tch.d = y > 0.6; tch.walk = Math.abs(x) < 0.55; if (tch.d && !was) press('d'); };
+  const up = (e) => { if (e.pointerId !== id) return; id = null; tch.l = tch.r = tch.u = tch.d = tch.walk = false; k.style.setProperty('--x', '50%'); k.style.setProperty('--y', '50%'); };
+  st.addEventListener('pointerdown', (e) => { id = e.pointerId; st.setPointerCapture(id); mv(e); }); st.addEventListener('pointermove', (e) => { if (e.pointerId === id) mv(e); }); st.addEventListener('pointerup', up); st.addEventListener('pointercancel', up);
+  for (const b of $$('.tb')) { const n = b.dataset.b, off = () => { tch[n] = false; b.classList.remove('on'); }; b.addEventListener('pointerdown', (e) => { e.preventDefault(); b.setPointerCapture(e.pointerId); b.classList.add('on'); if (n === 'pause') { off(); return pause(); } tch[n] = true; press(n); if (n === 'rewind') startRewind(); }); b.addEventListener('pointerup', off); b.addEventListener('pointercancel', off); }
+}
+function pollPad() {
+  const g = navigator.getGamepads && [...navigator.getGamepads()].find((q) => q && q.connected); if (!g) { for (const k in pad) pad[k] = false; return; }
+  const b = (i) => !!(g.buttons[i] && g.buttons[i].pressed), ax = g.axes[0] || 0, ay = g.axes[1] || 0;
+  const n = { l: b(14) || ax < -0.3, r: b(15) || ax > 0.3, u: b(12) || ay < -0.6, d: b(13) || ay > 0.6, jump: b(0), atk: b(2), parry: b(1) || b(4), dash: b(3) || b(5), walk: b(6) || (Math.abs(ax) > 0.3 && Math.abs(ax) < 0.65 && !b(14) && !b(15)), rewind: b(7), start: b(9) };
+  for (const k in n) if (n[k] && !padPrev[k]) { initAudio(); setDevice('pad'); if (screen) { if (k === 'jump') document.activeElement?.click?.(); else if (k === 'parry' || k === 'start') goBack(); else if ('lrud'.includes(k)) moveFocus({ l: 'ArrowLeft', r: 'ArrowRight', u: 'ArrowUp', d: 'ArrowDown' }[k]); } else if (k === 'start') pause(); else { press(k); if (k === 'rewind' && mode === 'play') startRewind(); } }
+  Object.assign(pad, n); padPrev = n;
+}
+function readInput() {
+  const i = { l: isDown('l'), r: isDown('r'), u: isDown('u'), d: isDown('d'), jump: isDown('jump'), parry: isDown('parry'), walk: isDown('walk'), jumpP: edge.jump, upP: edge.u && device === 'key', atkP: edge.atk, parryP: edge.parry, dashP: edge.dash, dP: edge.d };
+  if (device !== 'key') i.u = isDown('u'); for (const k in edge) edge[k] = false; return i;
+}
+
+// ───────── 화면 전환 ─────────
+function show(id) {
+  for (const s of $$('.scr')) s.hidden = s.id !== id; screen = id; $('#touch').hidden = !(device === 'touch' && mode === 'play' && !id); $('#hint').hidden = !!id || !hintOn; $('#hint').classList.toggle('tch', device === 'touch');
+  if (id && id !== 'story') { const el = $(`#${id} .big:not([hidden]):not(:disabled)`) || $(`#${id} button:not([hidden]):not(:disabled)`); if (el && device !== 'touch') el.focus({ focusVisible: device !== 'mouse' }); } else document.activeElement?.blur?.();
+  clearInput();
+}
+function moveFocus(code) {
+  const els = $$(`#${screen} button, #${screen} input`).filter((e) => !e.disabled && e.offsetParent), cur = document.activeElement; if (!els.length) return; if (!els.includes(cur)) return els[0].focus({ focusVisible: true });
+  const c = cur.getBoundingClientRect(), [dx, dy] = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] }[code]; let best = null, bs = 1e9;
+  for (const e of els) { if (e === cur) continue; const r = e.getBoundingClientRect(), ex = r.left + r.width / 2 - c.left - c.width / 2, ey = r.top + r.height / 2 - c.top - c.height / 2, f = ex * dx + ey * dy, s = Math.abs(ex * dy) + Math.abs(ey * dx); if (f > 6 && f + s * 2 < bs) { bs = f + s * 2; best = e; } } if (best) { best.focus({ focusVisible: true }); sfx('ui'); }
+}
+function menuKey(e) {
+  const cur = document.activeElement;
+  if (e.code === 'Escape') { e.preventDefault(); return goBack(); }
+  if (screen === 'story' && ['Space', 'Enter', 'ArrowRight', 'KeyZ', 'KeyX'].includes(e.code)) { e.preventDefault(); if (!e.repeat) nextStory(); return; }
+  if (screen === 'dead' && !e.repeat) { if (e.code === 'KeyR') { e.preventDefault(); hold.rewind = true; down.add('KeyR'); return deadRewind(); } }
+  if (e.code.startsWith('Arrow')) { if (cur && cur.type === 'range' && (e.code === 'ArrowLeft' || e.code === 'ArrowRight')) return; e.preventDefault(); moveFocus(e.code); }
+  else if (e.code === 'Space' || e.code === 'KeyZ') { e.preventDefault(); if (!e.repeat && cur && cur.tagName === 'BUTTON') cur.click(); }
+}
+function goBack() { if (['chapters', 'wardrobe', 'ranking', 'howto', 'snacks', 'settings'].includes(screen)) { sfx('ui'); show(backTo); if (backTo === 'title') refreshTitle(); } else if (screen === 'pause') resume(); else if (screen === 'story') skipStory(); }
+function pause() { if (mode === 'play' && !screen && w && !w.s.win) { mode = 'pause'; duck(true); $('#pCp').disabled = !save.set.easy && lives <= 1; show('pause'); } }
+function resume() { mode = 'play'; duck(false); show(null); last = performance.now(); }
+
+// ───────── 글자 ─────────
+function applyLang() {
+  document.documentElement.lang = save.set.lang; document.title = L('꾸꾸의 모험', "Kkukku's Adventure");
+  for (const e of $$('[data-ko]')) e.textContent = (e.dataset[save.set.lang] || '').replace('|', '\n'); keysPanel(); refreshTitle(); refreshSettings(); hintOn = null;
+}
+const LABEL = { key: { move: '← →', jump: 'Space', up: '↑', down: '↓', atk: 'X', parry: 'C', dash: 'V', walk: 'Shift', rewind: 'R' }, pad: { move: 'L스틱', jump: 'A', up: '↑', down: '↓', atk: 'X', parry: 'B', dash: 'Y', walk: 'LT', rewind: 'RT' } };
+const label = (k) => (device === 'touch' ? { move: L('스틱', 'Stick'), jump: L('점프', 'Jump'), up: L('스틱 ↑', 'Stick ↑'), down: L('스틱 ↓', 'Stick ↓'), atk: L('냥펀치', 'Claw'), parry: L('막기', 'Guard'), dash: L('대시', 'Dash'), walk: L('스틱 살짝', 'Nudge stick'), rewind: '↺' }[k] : LABEL[device][k]);
+function setHint(txt) { const h = $('#hint'); h.hidden = !txt; h.textContent = ''; if (!txt) return; for (const s of txt.split(/(\{\w+\})/)) { const m = s.match(/^\{(\w+)\}$/); if (m) { const k = document.createElement('kbd'); k.textContent = label(m[1]); h.append(k); } else h.append(s); } h.style.animation = 'none'; void h.offsetWidth; h.style.animation = ''; }
+function keysPanel() {
+  const box = $('#keys'); box.textContent = ''; const alt = { key: { move: '← → / A D', jump: 'Space / Z', atk: 'X / J', parry: 'C / K', dash: 'V / L', down: '↓ / S', walk: 'Shift', rewind: 'R' } }[device] || {};
+  for (const [k, ko, en] of [['move', '이동', 'Move'], ['jump', '점프 (길게 = 높이)', 'Jump (hold = higher)'], ['atk', '냥펀치 3연타', 'Claw combo'], ['parry', '막기 · 직전에 누르면 패링', 'Guard · just in time = parry'], ['dash', '대시 (잠깐 무적) · 공중에서도 한 번', 'Dash (invulnerable) · once in air'], ['leap', '쭈욱 멀리 도약', 'Super long leap'], ['down', '난간 매달리기 · 발판 내려가기', 'Hang from edge · drop down'], ['walk', '살금살금 (가시 위 안전)', 'Tiptoe (safe on spikes)'], ['rewind', '시간 되감기 (목숨 −1)', 'Rewind time (−1 life)']]) { const a = document.createElement('kbd'), b = document.createElement('span'); a.textContent = k === 'leap' ? `${label('dash')} + ${label('jump')}` : alt[k] || label(k); b.textContent = L(ko, en); box.append(a, b); }
+}
+
+// ───────── 타이틀과 메뉴 ─────────
+function refreshTitle() { const b = $('#bCont'), r = save.run; b.hidden = !r; if (r) b.textContent = L(`이어하기 · ${r.ch}장`, `Continue · Ch.${r.ch}`); $('#bNew').classList.toggle('big', !r); }
+function toTitle() { mode = 'title'; w = null; setIntense(0); duck(false); $('#hud').hidden = true; setHint(null); $('#card').hidden = true; refreshTitle(); show('title'); music('title'); view.parts = []; }
+function openPanel(id) { if (['title', 'pause'].includes(screen)) backTo = screen; ({ chapters: chapterPanel, wardrobe: wardrobePanel, ranking: () => rankPanel(1), howto: keysPanel, snacks: snackPanel, settings: refreshSettings })[id](); show(id); sfx('page'); }
+const thumbs = {};
+function thumb(th) { if (thumbs[th]) return thumbs[th]; const t = THEMES[th], c = paintSky(t, 260, 150), x = c.getContext('2d'); for (const l of paintLayers(th, t, 0.3)) x.drawImage(l.c, -40, 150 - 30 - LAYER.base * 0.3, LAYER.w * 0.3, LAYER.h * 0.3); return (thumbs[th] = c.toDataURL('image/jpeg', 0.8)); }
+function chapterPanel() {
+  const box = $('#chList'); box.textContent = '';
+  LEVELS.forEach((l, i) => { const n = i + 1, b = document.createElement('button'), open = n <= save.open, im = document.createElement('i'), sp = document.createElement('span'), sm = document.createElement('small'), best = save.best[n]; b.className = 'ch'; b.disabled = !open; im.style.backgroundImage = `url(${thumb(l.theme)})`; sp.textContent = open ? `${n}. ${L(l.ko, l.en)}` : `${n}. ???`; const em = document.createElement('em'); em.textContent = best ? `${best.rank} ` : ''; sm.append(em, best ? fmtTimeMs(best.time) : open ? L('기록 없음', 'No record') : L('잠김', 'Locked')); const tot = [...l.map.join('')].filter((c) => c === 'G').length; if (open && tot) { const s2 = document.createElement('small'); s2.textContent = L(`황금 츄르 ${(save.goldIds[n] || []).length}/${tot}`, `Golden churu ${(save.goldIds[n] || []).length}/${tot}`); sp.append(sm, s2); } else sp.append(sm); b.append(im, sp); b.onclick = () => { sfx('ok'); isRun = false; startChapter(i); }; box.append(b); });
+}
+function wardrobePanel() {
+  $('#wallet').textContent = L(`모은 방울 ${save.bells}개`, `${save.bells} bells`); const box = $('#fits'); box.textContent = '';
+  for (const f of OUTFITS) { if (f.secret && !save.owned.includes(f.id)) continue; const b = document.createElement('button'), c = document.createElement('canvas'), own = save.owned.includes(f.id), on = save.outfit === f.id, sm = document.createElement('small'); b.className = 'fit' + (on ? ' on' : ''); b.dataset.id = f.id; c.width = 270; c.height = 180; const x = c.getContext('2d'); x.translate(128, 172); x.scale(2.45, 2.45); const r = new CatRig(); r.t = 2; r.blink = 9; r.update({ st: 'n', g: 1, vx: 0, vy: 0, pose: 'sit' }, 0.016); r.draw(x, { outfit: f }); sm.textContent = on ? L('입는 중', 'Wearing') : own ? L('입기', 'Wear') : L(`방울 ${f.price}개`, `${f.price} bells`); b.append(c, L(f.ko, f.en), document.createElement('br'), sm);
+    b.onclick = () => { if (!own) { if (save.bells < f.price) { sfx('no'); sm.textContent = L(`${f.price - save.bells}개 부족`, `${f.price - save.bells} short`); return; } save.bells -= f.price; save.owned.push(f.id); sfx('gold'); } else sfx('ok'); save.outfit = f.id; view.outfit = f; store(); wardrobePanel(); $(`#fits [data-id=${f.id}]`).focus(); }; box.append(b); }
+}
+async function rankPanel(n) {
+  const t = $('#rkTabs'), l = $('#rkList'); t.textContent = ''; LEVELS.forEach((q, i) => { const b = document.createElement('button'); b.textContent = L(`${i + 1}장`, `Ch.${i + 1}`); b.className = i + 1 === n ? 'on' : ''; b.onclick = () => { sfx('ui'); rankPanel(i + 1); }; t.append(b); }); l.textContent = '';
+  let rows = null; try { rows = (await getScores())[n] || []; } catch { /* 서버 없음 */ }
+  if (!t.children[n - 1]?.classList.contains('on')) return; l.textContent = ''; const add = (...c) => { const li = document.createElement('li'); c.forEach((v, i) => { const e = document.createElement(i === 0 || i === 3 ? 'b' : 'span'); e.textContent = v; li.append(e); }); l.append(li); };
+  if (!rows) add('', L('서버에 연결할 수 없어요', 'Cannot reach the server'), '', ''); else if (!rows.length) add('', L('아직 기록이 없어요. 첫 주인공이 되어 보세요!', 'No records yet. Be the first!'), '', ''); else rows.slice(0, 8).forEach((r, i) => add(i + 1, r.name, fmtTimeMs(r.time), r.rank));
+}
+function refreshSettings() { $('#sMusic').value = save.set.music; $('#sSfx').value = save.set.sfx; const o = (b) => (b ? L('켜짐', 'On') : L('꺼짐', 'Off')); $('#sEasy').textContent = o(save.set.easy); $('#sShake').textContent = o(save.set.shake); $('#sLang').textContent = L('한국어', 'English'); view.shakeOn = save.set.shake; if (w) w.opt.easy = save.set.easy; }
+$('#sMusic').oninput = (e) => { save.set.music = +e.target.value; setVolume({ music: save.set.music }); store(); }; $('#sSfx').oninput = (e) => { save.set.sfx = +e.target.value; setVolume({ sfx: save.set.sfx }); store(); }; $('#sSfx').onchange = () => sfx('meow');
+for (const [id, k] of [['#sEasy', 'easy'], ['#sShake', 'shake']]) $(id).onclick = () => { save.set[k] = !save.set[k]; store(); refreshSettings(); sfx('ui'); if (w) hud(true); };
+$('#sLang').onclick = () => { save.set.lang = save.set.lang === 'ko' ? 'en' : 'ko'; store(); applyLang(); sfx('ui'); };
+for (const b of $$('[data-go]')) b.onclick = () => openPanel(b.dataset.go); for (const b of $$('.back')) b.onclick = goBack;
+$('#bNew').onclick = () => { sfx('ok'); const go = () => { isRun = true; save.run = { ch: 1, time: 0, limit: LIMIT }; store(); story(INTRO, () => startChapter(0)); }; if (save.run && !$('#bNew').dataset.sure) { $('#bNew').dataset.sure = 1; $('#bNew').textContent = L('처음부터 시작할까요? 한 번 더 누르기', 'Start over? Press again'); setTimeout(() => { delete $('#bNew').dataset.sure; $('#bNew').textContent = L('새로운 모험', 'New Adventure'); }, 3000); return; } go(); };
+$('#bCont').onclick = () => { sfx('ok'); isRun = true; const c = save.run.cp; startChapter(save.run.ch - 1, c && c.ch === save.run.ch && c.v === MAPV[c.ch - 1] ? c : null); };
+$('#pGo').onclick = resume; $('#pOut').onclick = toTitle; $('#pCp').onclick = () => { resume(); spend(); respawn(); };
+
+// ───────── 이야기 ─────────
+const INTRO = [['bed', '햇살 좋은 오후, 꾸꾸와 집사는\n폭신한 꽃무늬 이불 위에서 스르르 낮잠에 들었다.', 'On a sunny afternoon, Kkukku and the butler\ndrifted into a nap on their fluffy flower blanket.'], ['grab', '그런데 꿈나라에서 쥐마왕 찍자르가 집사를 낚아챘다!\n“찍찍찍! 이 집사는 오늘부터 내 치즈 시종이다!”', 'But in dreamland, the Rat King snatched the butler!\n"Squeak squeak! This butler shall serve MY cheese!"'], ['leap', '알람이 울리면 꿈이 끝나 버린다. 남은 시간은 삼십 분.\n하지만 꿈속에서도 고양이 목숨은 아홉 개!', 'The dream ends when the alarm rings, in thirty minutes.\nBut a cat has nine lives, even in dreams!']];
+const MIRROR = [['mirror', '거울 연못 끝에서 그림자가 멈춰 섰다.\n그림자는 적이 아니었다. 겁이 나서 꾸꾸가 두고 온 용기였다.', 'At the edge of the mirror pond, the shadow stopped.\nIt was never an enemy. It was the courage Kkukku had left behind.'], ['mirror', '둘이 하나가 되자 발끝에 몽실몽실 구름이 피어났다.\n새 능력: 구름 도약 (공중에서 한 번 더 점프)', 'As they became one, little clouds puffed up under their paws.\nNew power: Cloud Leap (jump again in mid-air)']];
+const OUTRO = [['dawn', '찍자르가 펑 하고 사라지고, 꿈나라가 반짝이며 흩어졌다.\n“꾸꾸야, 네가 나를 구하러 와 준 거야?”', 'The Rat King went poof, and dreamland scattered into sparkles.\n"Kkukku... you came all this way for me?"'], ['bed', '따르릉! 눈을 떠 보니 아직 햇살 좋은 오후.\n꾸꾸는 집사 옆에서 세상에서 가장 큰 골골송을 불렀다.', "Riiing! They woke to the same sunny afternoon.\nKkukku curled up by the butler and purred the world's loudest purr."]];
+let st = null;
+function story(list, done) { mode = 'story'; w = null; $('#hud').hidden = true; setHint(null); st = { list, i: 0, t: 0, done }; view.parts = []; show('story'); storyText(); if (list === INTRO) music('title'); }
+function storyText() { const p = $('#stText'); p.textContent = L(st.list[st.i][1], st.list[st.i][2]); p.style.animation = 'none'; void p.offsetWidth; p.style.animation = 'up .6s'; sfx(st.list[st.i][0] === 'grab' ? 'boss' : 'page'); if (st.list[st.i][0] === 'bed') purr(2); }
+function nextStory() { if (!st || st.t < 0.35) return; if (++st.i >= st.list.length) return skipStory(); if (st.list[st.i][0] !== st.list[st.i - 1][0]) { st.t = 0; view.parts = []; } storyText(); }
+function skipStory() { if (!st) return; const d = st.done; st = null; d(); }
+$('#story').onclick = (e) => { if (e.target.id !== 'stSkip') nextStory(); }; $('#stSkip').onclick = (e) => { e.stopPropagation(); skipStory(); };
+
+// ───────── 게임 진행 ─────────
+function startChapter(i, cp) {
+  ci = i; w = new World(LEVELS[i], { easy: save.set.easy, maxHp: 3 + save.hearts.filter((h) => h !== i + 1).length + (perk('paw') ? 1 : 0), gold: save.goldIds[i + 1] || [], quick: perk('zoom'), claw: perk('claw') ? 1 : 0 }); w.banked = 0; lives = maxLives(); used = 0; chTime = 0;
+  if (cp) { w.cpSnap = cp.snap; w.load(cp.snap); w.banked = cp.banked || 0; lives = cp.lives; used = cp.used; chTime = cp.time; } else if (isRun && save.run) { save.run.ch = i + 1; save.run.cp = null; store(); } acc = freeze = slow = 0; rw = null; hintOn = null; setHint(null); view.setWorld(w); view.outfit = OUTFITS.find((o) => o.id === save.outfit) || OUTFITS[0]; mode = 'play'; $('#hud').hidden = false; show(null); duck(false); setIntense(0); music(LEVELS[i].theme); prev = { x: w.s.p.x, y: w.s.p.y, t: 0 };
+  const c = $('#card'); c.querySelector('small').textContent = L(`제 ${i + 1} 장`, `Chapter ${i + 1}`); c.querySelector('h2').textContent = L(LEVELS[i].ko, LEVELS[i].en); c.hidden = true; void c.offsetWidth; c.hidden = false; clearTimeout(c.tm); c.tm = setTimeout(() => (c.hidden = true), 2700); hud(true); last = performance.now();
+}
+const MAPV = LEVELS.map((l) => { let h = 7; for (const r of l.map) for (let i = 0; i < r.length; i++) h = (Math.imul(h, 31) + r.charCodeAt(i)) | 0; return h; }); // 지도가 바뀌면 옛 중간 저장은 버린다
+function bank() { // 방울은 줍는 즉시 저금된다. 되감기·부활·포기해도 사라지지 않는다
+  const d = w.s.bells - w.banked; if (d > 0) { save.bells += d; w.banked = w.s.bells; store(); }
+}
+function saveRunCp() { if (isRun && save.run) { save.run.cp = { ch: ci + 1, v: MAPV[ci], snap: w.cpSnap, banked: w.banked, lives, used, time: chTime }; store(); } }
+function spend() { used++; if (!save.set.easy) lives = Math.max(0, lives - 1); }
+function respawn() { w.load(w.cpSnap); w.hist = []; w.shadow = null; w.s.p.inv = 1; mode = 'play'; view.rig.snap = true; view.cam.x = w.s.p.x; view.cam.y = w.s.p.y - 80; prev = { x: w.s.p.x, y: w.s.p.y, t: w.s.t }; setIntense(0); saveRunCp(); show(null); music(w.s.bossOn ? 'boss' : w.level.theme); hud(true); }
+function onDead() {
+  mode = 'dead'; const ez = save.set.easy, left = ez ? 9 : lives - 1, can = left > 0, d = $('#dead');
+  d.querySelector('h2').textContent = can ? { fall: L('앗, 발을 헛디뎠다!', 'Whoops, missed a step!'), spike: L('따끔!', 'Ouch!'), chomp: L('덥석!', 'Chomp!'), hit: L('냐옹…', 'Meow…') }[w.s.p.dk] : L('아홉 목숨을 다 썼다', 'All nine lives spent');
+  d.querySelector('p').textContent = can ? (ez ? L('이야기 모드: 목숨이 줄지 않아요', 'Story mode: lives are infinite') : L(`고양이는 포기하지 않는다. 남은 목숨 ${left}개`, `Cats never give up. ${left} lives left`)) : L(`괜찮아, 꿈이니까! 마지막 방석에서 목숨을 모두 채우고 다시 시작해요. 모은 방울은 그대로예요.`, "It's okay, it's only a dream! Start again from your last cushion with full lives. Your bells are safe.");
+  const a = $('#dRw'), b = $('#dCp'); a.hidden = !can || w.hist.length < 10; a.textContent = L('시간 되감기', 'Rewind time') + (device === 'key' ? ' (R)' : ''); b.textContent = can ? L('방석에서 다시', 'Back to cushion') : L(`방석에서 다시 (목숨 ${maxLives()}개)`, `Back to cushion (${maxLives()} lives)`); b.classList.toggle('big', a.hidden); b.onclick = () => { if (can) { spend(); respawn(); } else { lives = maxLives(); respawn(); saveRunCp(); } }; const c = $('#dTop'); c.hidden = can; c.textContent = L('이 장 처음부터', 'Restart chapter'); c.onclick = () => startChapter(ci); show('dead');
+}
+function deadRewind() { if (mode !== 'dead' || $('#dRw').hidden) return; const keep = hold.rewind; show(null); hold.rewind = keep; mode = 'play'; startRewind(true); }
+$('#dRw').onclick = deadRewind;
+function startRewind(dead) { if (mode !== 'play' || rw || !w || w.s.win || (screen && !dead)) return; if ((w.s.p.dead && !dead) || w.hist.length < 10 || (!save.set.easy && lives <= 1)) { sfx('no'); return; } rw = { n: 0, snd: 0 }; spend(); sfx('rewind'); duck(true); hud(true); }
+function stepRewind(dt) {
+  rw.n += dt * 60; rw.snd -= dt; if (rw.snd <= 0) { sfx('rewind'); rw.snd = 0.45; } let k = Math.floor(rw.n); rw.n -= k; rw.total = (rw.total || 0) + k; let s = null; while (k-- > 0 && w.hist.length > 1) s = w.hist.pop(); if (s) w.load(s);
+  prev = { x: w.s.p.x, y: w.s.p.y, t: w.s.t }; if ((rw.total > 55 && !isDown('rewind')) || w.hist.length <= 1) { rw = null; w.s.p.inv = Math.max(w.s.p.inv, 1); slow = 0.5; duck(false); clearEdges(); }
+}
+const clearEdges = () => { for (const k in edge) edge[k] = false; };
+function onWin() {
+  mode = 'clear'; setIntense(0); const l = LEVELS[ci], n = ci + 1, s = w.s, par = l.par, bad = used, rank = chTime <= par && bad <= 1 ? 'S' : chTime <= par * 1.8 && bad <= 4 ? 'A' : chTime <= par * 3 ? 'B' : 'C', earn = s.bells; bank(); const nb = !save.best[n] || chTime < save.best[n].time; if (nb) save.best[n] = { time: chTime, rank }; save.open = Math.max(save.open, Math.min(5, n + 1)); if (isRun && save.run) { save.run.cp = null; if (n < 5) save.run.ch = n + 1; else { save.run.finished = save.run.time; } } store();
+  const c = $('#clear'); c.querySelector('small').textContent = L(`제 ${n} 장 · ${l.ko}`, `Chapter ${n} · ${l.en}`); c.querySelector('h2').textContent = nb ? L('새 기록!', 'New record!') : L('통과!', 'Clear!'); const r = $('#rank'); r.textContent = rank; r.style.animation = 'none'; void r.offsetWidth; r.style.animation = '';
+  const dl = c.querySelector('dl'); dl.textContent = ''; for (const [a, b] of [[L('시간', 'Time'), fmtTimeMs(chTime)], [L('방울', 'Bells'), `${s.bells}/${w.total.bell}`], [L('황금 츄르', 'Golden churu'), `${(save.goldIds[n] || []).length}/${w.total.gold}`], [L('쓴 목숨', 'Lives used'), bad], [L('저금통', 'Total bells'), save.bells]]) { const x = document.createElement('dt'), y = document.createElement('dd'); x.textContent = a; y.textContent = b; dl.append(x, y); }
+  $('#name').value = save.name; $('#name').placeholder = L('이름', 'Name'); $('#nameForm').hidden = false; $('#place').textContent = ''; const score = { chapter: n, time: Math.round(chTime * 100) / 100, rank, gold: (save.goldIds[n] || []).length };
+  $('#nameForm').onsubmit = async (e) => { e.preventDefault(); const name = $('#name').value.trim(); if (!name) return $('#name').focus(); save.name = name; store(); $('#nameForm').hidden = true; try { const j = await postScore({ ...score, name }); $('#place').textContent = j.place ? (STATIC ? L(`내 기록 ${j.place}위!`, `#${j.place} on this device!`) : L(`우리집 ${j.place}위!`, `#${j.place} at home!`)) : L('20위 안에 들지 못했어요', 'Not in the top 20'); sfx('gold'); } catch { $('#place').textContent = L('서버에 연결할 수 없어요', 'Cannot reach the server'); $('#nameForm').hidden = false; } $('#cNext').focus(); };
+  $('#hud').hidden = true; show('clear'); music('title');
+}
+$('#cRe').onclick = () => { sfx('ok'); if (isRun && save.run) { save.run.ch = ci + 1; store(); } startChapter(ci); };
+$('#cNext').onclick = () => { sfx('ok'); if (ci === 4) return story(OUTRO, ending), music('ending'); const go = () => { if (isRun || ci + 1 < save.open) startChapter(ci + 1); else toTitle(); }; ci === 3 ? story(MIRROR, go) : go(); };
+function ending() { mode = 'ending'; st = null; music('ending'); save.done = true; $('#secret').hidden = !perk('photo'); const t = isRun && save.run ? save.run.time : 0; if (isRun) save.run = null; store(); $('#endStat').textContent = t ? L(`모험을 마치는 데 ${fmtTime(t)} 걸렸습니다.`, `Your adventure took ${fmtTime(t)}.`) : ''; show('ending'); purr(3); }
+$('#eOut').onclick = toTitle; $('#tOut').onclick = toTitle; $('#tMore').onclick = () => { save.run.limit += 900; store(); resume(); };
+
+// ───────── HUD ─────────
+const HEART = '<svg viewBox="0 0 24 22"><path d="M12 21C5 15 1 11 1 6.5 1 3 3.6 1 6.4 1 8.800 1 11 2.500 12 4.600 13 2.500 15.200 1 17.600 1 20.400 1 23 3 23 6.500 23 11 19 15 12 21Z" fill="F" stroke="#2a1230" stroke-width="1.6"/><path d="M5 7q0-3 2.600-3.300" stroke="#fff" stroke-width="1.800" fill="none" stroke-linecap="round" opacity=".8"/></svg>', PAW = '<svg viewBox="0 0 24 24" fill="#f0809c"><ellipse cx="12" cy="16" rx="6" ry="5"/><ellipse cx="4.500" cy="10.500" rx="2.500" ry="3.200"/><ellipse cx="9" cy="5.800" rx="2.500" ry="3.400"/><ellipse cx="15" cy="5.800" rx="2.500" ry="3.400"/><ellipse cx="19.500" cy="10.500" rx="2.500" ry="3.200"/></svg>';
+const H = {};
+const setHtml = (id, k, f) => { if (H[id] !== k) { H[id] = k; $(id).innerHTML = f(); } }; // 고정된 SVG 문자열만 넣는다
+function hud(force) {
+  if (!w) return; if (force) for (const k in H) delete H[k]; const s = w.s, p = s.p, ez = save.set.easy;
+  setHtml('#hp', `${p.hp}/${p.max}`, () => Array.from({ length: p.max }, (_, i) => (i < p.hp ? HEART.replace('"F"', '"#ff5a6e"') : HEART.replace('"F"', '"#3a2a4a"').replace('<svg', '<svg class="off"'))).join(''));
+  setHtml('#lives', ez ? 'ez' : lives, () => (ez ? PAW + ' ∞' : Array.from({ length: maxLives() }, (_, i) => (i < lives ? PAW : PAW.replace('<svg', '<svg class="off"'))).join('')));
+  const left = isRun && !ez && save.run ? save.run.limit - save.run.time : null, c = $('#clock'), tx = left !== null ? L('알람까지 ', 'Alarm in ') + fmtTime(left) : fmtTime(chTime); if (c.textContent !== tx) { c.textContent = tx; c.classList.toggle('low', left !== null && left < 300); }
+  const q = L('방울', 'Bells') + ` ${s.bells}` + (w.total.gold ? ` · ` + L('황금 츄르', 'Golden') + ` ${(save.goldIds[ci + 1] || []).length}/${w.total.gold}` : ''); if ($('#coins').textContent !== q) $('#coins').textContent = q;
+  const b = s.bossOn && s.ents.find((e) => e.k === 'boss'); $('#boss').hidden = !b || b.gone || b.hp <= 0; if (b) $('#boss i').style.width = clamp(b.hp / 42 * 100, 0, 100) + '%';
+}
+function events() {
+  for (const e of w.ev) {
+    view.event(e, save.set.lang); sfx(e.t, e);
+    if (e.t === 'hit') freeze = Math.max(freeze, e.big || e.crit ? 0.085 : 0.05); if (e.t === 'parry') { freeze = 0.12; slow = Math.max(slow, 0.18); } if (e.t === 'hurt') freeze = 0.07; if (e.t === 'kill') { freeze = 0.1; if (e.k === 'boss') { slow = 1.6; music(null); } else if (e.k === 'brute') slow = 0.8; }
+    if (e.t === 'bell') bank();
+    if (e.t === 'gold') { const a = save.goldIds[ci + 1] || (save.goldIds[ci + 1] = []); if (!a.includes(e.id)) { a.push(e.id); store(); const g = golds(), got = PERKS.find((p) => p.n === g), nx = PERKS.find((p) => p.n > g); if (got) applyPerk(got); toast(got ? L(`간식장 열림! ${got.ko}: ${got.dko}`, `Unlocked! ${got.en}: ${got.den}`) : L(`황금 츄르 ${g}개째! ${nx.n - g}개 더 모으면 ‘${nx.ko}’`, `Golden churu x${g}! ${nx.n - g} more for "${nx.en}"`)); } }
+    if (e.t === 'boss') music('boss'); if (e.t === 'heart' && !save.hearts.includes(ci + 1)) { save.hearts.push(ci + 1); store(); }
+  }
+  w.ev.length = 0;
+}
+function applyPerk(p) { if (p.id === 'paw') { w.s.p.max++; w.s.p.hp = w.s.p.max; } if (p.id === 'zoom') w.opt.quick = true; if (p.id === 'claw') w.opt.claw = 1; if (p.id === 'ten') lives++; if (p.id === 'photo' && !save.owned.includes('gold')) { save.owned.push('gold'); store(); } hud(true); }
+function toast(t) { const e = $('#toast'); e.textContent = t; e.hidden = true; void e.offsetWidth; e.hidden = false; clearTimeout(e.tm); e.tm = setTimeout(() => (e.hidden = true), 4200); }
+function snackPanel() {
+  const g = golds(), box = $('#perks'); $('#snackN').textContent = L(`모은 황금 츄르 ${g}/${GOLD_MAX}`, `Golden churu ${g}/${GOLD_MAX}`); box.textContent = '';
+  for (const p of PERKS) { const li = document.createElement('li'), n = document.createElement('b'), s = document.createElement('span'), d = document.createElement('small'); li.className = g >= p.n ? 'on' : ''; n.textContent = p.n; s.textContent = L(p.ko, p.en); d.textContent = L(p.dko, p.den); s.append(d); const m = document.createElement('i'); m.textContent = g >= p.n ? L('열림', 'Open') : L(`${p.n - g}개 더`, `${p.n - g} more`); li.append(n, s, m); box.append(li); }
+}
+let stepAcc = 0;
+function play(dt) {
+  if (rw) { stepRewind(dt); w.ev.length = 0; return; }
+  if (freeze > 0) { freeze -= dt; return; }
+  let sp = 1; if (slow > 0) { slow -= dt; sp = 0.4; } acc += dt * sp;
+  while (acc >= DT) {
+    acc -= DT; const p0 = w.s.p; prev = { x: p0.x, y: p0.y, t: w.s.t }; w.step(readInput()); const p = w.s.p; if (Math.hypot(p.x - prev.x, p.y - prev.y) > 60) prev = { x: p.x, y: p.y, t: w.s.t };
+    if (w.cpPending) { w.saveCp(); saveRunCp(); }
+    if (!p.dead && !w.s.win) { w.record(); chTime += DT; if (isRun && save.run && !save.set.easy) { save.run.time += DT; if (save.run.time >= save.run.limit) { mode = 'pause'; show('timeup'); return; } } }
+    const sh = view.shadowAt(w); w.shadow = sh ? sh.p : null; const moving = (q) => Math.abs(q.vx) > 60 || !q.g; if (sh && moving(sh.p) && moving(p) && Math.abs(sh.p.x - p.x) < 24 && Math.abs(sh.p.y - p.y) < 30) w.hitPlayer({ x: sh.p.x }, 1, false);
+    if (p.g && Math.abs(p.vx) > 40) { const k = Math.floor(p.dist / (p.walk ? 26 : 44)); if (k !== stepAcc) { stepAcc = k; if (!p.walk) sfx('step'); } }
+    events(); if (freeze > 0) break; if (p.dead > 1 && mode === 'play') return onDead(); if (w.s.win && w.s.winT > 1 && mode === 'play') return onWin();
+  }
+  const p = w.s.p, h = w.hints.find((q) => p.x > q.x0 && p.x < q.x1); if (h !== hintOn) { hintOn = h; setHint(h ? L(h.ko, h.en) : null); }
+  if (!w.s.bossOn) setIntense(w.s.ents.some((e) => isEnemy(e) && !e.gone && !['patrol', 'dead', 'up', 'sleep'].includes(e.st) && Math.abs(e.x - p.x) < 420) ? 1 : 0);
+}
+let slowN = 0;
+function frame(now) {
+  requestAnimationFrame(frame); view.fit(); const raw = (now - last) / 1000, dt = clamp(raw, 0, 0.05); last = now; pollPad();
+  if (mode === 'play' || mode === 'dead' || (mode === 'pause' && w) || (mode === 'clear' && w)) {
+    if (mode === 'play') play(dt); if (!w) return; const s = w.s, p = s.p, a = clamp(acc / DT, 0, 1), live = mode === 'play' && !rw, sx = p.x, sy = p.y, stt = s.t; if (live) { p.x = lerp(prev.x, p.x, a); p.y = lerp(prev.y, p.y, a); s.t = lerp(prev.t, s.t, a); } if (mode !== 'pause' && !(freeze > 0)) view.update(dt * (slow > 0 ? 0.5 : 1), w, !!rw); view.render(w, !!rw); p.x = sx; p.y = sy; s.t = stt; if (mode === 'play') hud();
+    if (mode === 'play' && raw < 0.5) { slowN = raw > 0.026 ? slowN + 1 : Math.max(0, slowN - 0.5); if (slowN > 80 && view.quality > 0.5) { slowN = 0; view.quality -= 0.25; view.lowfx = true; view.resize(); } } // 느린 기기는 화질을 자동으로 낮춘다
+  } else if (mode === 'story' && st) { st.t += dt; view.scene(st.list[st.i][0], dt, st.t); } else if (mode === 'ending') view.scene('dawn', dt, -1); else view.title(dt, now / 1000);
+}
+let rt = 0; addEventListener('resize', () => { cancelAnimationFrame(rt); rt = requestAnimationFrame(() => view.resize()); });
+
+// ───────── 시작 ─────────
+setVolume({ music: save.set.music, sfx: save.set.sfx }); view.outfit = OUTFITS.find((o) => o.id === save.outfit) || OUTFITS[0]; view.setTheme('hills'); applyLang(); toTitle();
+if (!STATIC) fetch('api/info').then((r) => r.json()).then((j) => { const f = $('#lan'), b = document.createElement('b'); b.textContent = j.url; f.append(L('폰이나 태블릿으로도 즐기세요: ', 'Play on your phone too: '), b); }).catch(() => {});
+if (new URLSearchParams(location.search).has('qa')) window.__kk = { get w() { return w; }, get mode() { return mode; }, get save() { return save; }, get lives() { return lives; }, view, start: (i, run) => { isRun = !!run; if (run) save.run = { ch: i + 1, time: 0, limit: LIMIT }; startChapter(i); }, story: (k) => story({ INTRO, MIRROR, OUTRO }[k], toTitle), ending, set chTime(v) { chTime = v; }, setRunTime: (v) => { save.run.time = v; } };
+requestAnimationFrame((t) => { last = t; frame(t); });
+window.__kkOk = true; // 진단 화면(index.html)에 '게임이 떴다'고 알린다
