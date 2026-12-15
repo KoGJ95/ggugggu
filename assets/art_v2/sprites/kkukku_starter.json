@@ -1,0 +1,61 @@
+{
+  "image": "kkukku_starter.png",
+  "note": "Batch 0 starter sprites extracted directly from Option B Nano Banana sheet. Full 6-state animation sheet (kkukku.png) arrives in Batch 2 after 05:32 quota reset.",
+  "scale": 2,
+  "facing": "right",
+  "anchor": [
+    0.5,
+    0.92
+  ],
+  "frames": {
+    "sit_front": {
+      "x": 0,
+      "y": 0,
+      "w": 192,
+      "h": 192
+    },
+    "idle_0": {
+      "x": 192,
+      "y": 0,
+      "w": 192,
+      "h": 192
+    },
+    "run_0": {
+      "x": 384,
+      "y": 0,
+      "w": 192,
+      "h": 192
+    }
+  },
+  "animations": {
+    "sit": {
+      "frames": [
+        "sit_front"
+      ],
+      "fps": 4,
+      "loop": true
+    },
+    "idle": {
+      "frames": [
+        "idle_0"
+      ],
+      "fps": 4,
+      "loop": true
+    },
+    "run": {
+      "frames": [
+        "run_0",
+        "idle_0"
+      ],
+      "fps": 8,
+      "loop": true
+    },
+    "jump": {
+      "frames": [
+        "run_0"
+      ],
+      "fps": 6,
+      "loop": false
+    }
+  }
+}

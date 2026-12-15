@@ -2,6 +2,8 @@ import { T, DT, isEnemy } from './world.js';
 import { THEMES, VH, LAYER, glow, cloud, paintSky, paintLayers, gearSprite, paintTile, paintDecor } from './art.js';
 import { CatRig, drawEnemy, OUTFITS, chain } from './rig.js';
 import { clamp, lerp, TAU, smooth, hash2 } from './util.js';
+import { HD, refresh } from './hd/sheets.js';
+import * as hd from './hd/draw.js';
 
 const CH = 8; // 청크 타일 수
 const mk = (w, h) => { const c = document.createElement('canvas'); c.width = Math.max(1, Math.ceil(w)); c.height = Math.max(1, Math.ceil(h)); return c; };
@@ -11,11 +13,12 @@ export class View {
     this.cv = canvas; this.x = canvas.getContext('2d', { alpha: false });
     this.rig = new CatRig(); this.shRig = new CatRig(); this.titleRig = new CatRig(); this.off = []; this.light = mk(1, 1);
     this.parts = []; this.texts = []; this.ghosts = []; this.cam = { x: 0, y: 0, z: 1 }; this.shake = 0; this.flash = 0; this.t = 0; this.shakeOn = true; this.lowfx = false; this.outfit = OUTFITS[0]; this.rewindFx = 0; this.slowFrames = 0; this.quality = 1;
+    this.cs = new hd.CatSprite(); this.titleCs = new hd.CatSprite(); this.hdv = -1; refresh(true); // 안 B 손그림 에셋 (있는 것만)
     this.resize();
   }
   resize() {
     const dpr = Math.min(window.devicePixelRatio || 1, 2), w = this.cv.clientWidth || innerWidth, h = this.cv.clientHeight || innerHeight; this.cw = w; this.ch = h; let k = dpr * this.quality; const px = w * h * k * k; if (px > 2.6e6) k *= Math.sqrt(2.6e6 / px);
-    this.cv.width = Math.round(w * k); this.cv.height = Math.round(h * k); this.S = this.cv.height / VH; this.VW = this.cv.width / this.S; this.light = mk(this.cv.width / 5, this.cv.height / 5); this.sky = null; this.layers = null; this.chunks = new Map(); this.off = [];
+    this.cv.width = Math.round(w * k); this.cv.height = Math.round(h * k); this.S = this.cv.height / VH; this.VW = this.cv.width / this.S; hd.smoothOn(this.x); this.light = mk(this.cv.width / 5, this.cv.height / 5); this.sky = null; this.layers = null; this.chunks = new Map(); this.off = [];
   }
   // 회전 직후나 확대 중에는 브라우저가 옛 크기를 알려 주기도 해서, 실제 캔버스 크기와 다르면 다시 맞춘다
   fit() { const c = this.cv; if (c.clientWidth && (c.clientWidth !== this.cw || c.clientHeight !== this.ch)) this.resize(); }
@@ -24,7 +27,7 @@ export class View {
     if (!this.sky) this.sky = paintSky(this.th, this.cv.width, this.cv.height);
     if (!this.layers) { const k = Math.min(1.5, this.S); this.layers = paintLayers(this.name, this.th, k); this.gears = (this.layers.gears || []).map(([x, y, r, s, d]) => ({ x, y, r, s, d, c: gearSprite(this.th, r, k, d) })); }
   }
-  setWorld(w) { this.setTheme(w.level.theme); this.w = w; this.chunks = new Map(); this.parts = []; this.texts = []; this.ghosts = []; this.rig.snap = true; const p = w.s.p; this.cam.x = p.x; this.cam.y = p.y - 80; this.look = 0; this.rig.c.rot = 0; }
+  setWorld(w) { refresh(); this.setTheme(w.level.theme); this.w = w; this.chunks = new Map(); this.parts = []; this.texts = []; this.ghosts = []; this.rig.snap = true; const p = w.s.p; this.cam.x = p.x; this.cam.y = p.y - 80; this.look = 0; this.rig.c.rot = 0; }
 
   // ───────── 이벤트 → 연출 ─────────
   p(o) { if (this.parts.length < (this.lowfx ? 160 : 420)) this.parts.push({ vx: 0, vy: 0, g: 0, t: 0, life: 0.5, s: 3, c: '#fff', k: 'dot', ...o }); }
@@ -32,7 +35,7 @@ export class View {
   say(x, y, s, c = '#fff', z = 1) { this.texts.push({ x, y, s, c, z, t: 0 }); }
   quake(v) { if (this.shakeOn) this.shake = Math.max(this.shake, v); }
   event(e, lang) {
-    const { x, y } = e, ko = lang === 'ko', dust = { c: ['#d9cdbb', '#b7a996'], k: 'puff', life: 0.5, g: -30 };
+    this.cs.react(e); const { x, y } = e, ko = lang === 'ko', dust = { c: ['#d9cdbb', '#b7a996'], k: 'puff', life: 0.5, g: -30 };
     switch (e.t) {
       case 'jump': this.burst(x, y, 5, { ...dust, v: 50, a: Math.PI / 2, spread: 2.6, s: 5 }); break;
       case 'djump': this.burst(x, y, 16, { c: ['#fff3c8', '#cfe0ff', '#ffffff'], v: 130, a: Math.PI / 2, spread: 2.4, k: 'star', life: 0.6, s: 4 }); this.p({ x, y, k: 'ring', life: 0.35, s: 40, c: '#e6f0ff' }); break;
@@ -69,7 +72,7 @@ export class View {
 
   // ───────── 업데이트 ─────────
   update(dt, w, rew) {
-    this.t += dt; const s = w.s, p = s.p; this.rig.update(p, dt);
+    this.t += dt; const s = w.s, p = s.p; this.rig.update(p, dt); this.cs.update(p, dt);
     for (const q of this.parts) { q.t += dt; q.vy += q.g * dt; q.x += q.vx * dt; q.y += q.vy * dt; const d = Math.exp(-dt * (q.k === 'puff' ? 4 : 1.5)); q.vx *= d; if (!q.g) q.vy *= d; } this.parts = this.parts.filter((q) => q.t < q.life);
     for (const q of this.texts) q.t += dt; this.texts = this.texts.filter((q) => q.t < 0.95);
     this.shake = Math.max(0, this.shake - dt * 28); this.flash = this.flash > 0 ? Math.max(0, this.flash - dt * 2) : Math.min(0, this.flash + dt * 2); this.rewindFx = lerp(this.rewindFx, rew ? 1 : 0, 1 - Math.exp(-dt * 14));
@@ -87,7 +90,8 @@ export class View {
 
   // ───────── 배경 ─────────
   backdrop(camX, camY) {
-    const x = this.x, S = this.S; this.ensure(); x.setTransform(1, 0, 0, 1, 0, 0); x.globalAlpha = 1; x.globalCompositeOperation = 'source-over'; x.drawImage(this.sky, 0, 0); x.setTransform(S, 0, 0, S, 0, 0);
+    const x = this.x, S = this.S; x.globalAlpha = 1; x.globalCompositeOperation = 'source-over'; x.setTransform(S, 0, 0, S, 0, 0); if (hd.backdrop(x, this.name, this.VW, VH, camX, camY)) return; // 손그림 패럴랙스가 있으면 그것만
+    this.ensure(); x.setTransform(1, 0, 0, 1, 0, 0); x.drawImage(this.sky, 0, 0); x.setTransform(S, 0, 0, S, 0, 0);
     if (this.th.sun) { if (!this.cl) { this.cl = mk(420, 240); cloud(this.cl.getContext('2d'), 210, 145, 2, '#ffffff', 'rgba(150,180,225,.2)'); } for (let i = 0; i < 5; i++) { const s = 0.4 + hash2(i, 3) * 0.5, w = 420 * s, X = ((hash2(i, 1) * 1600 + this.t * (5 + i * 2) - camX * (0.03 + i * 0.012)) % (this.VW + w * 2) + this.VW + w * 2) % (this.VW + w * 2) - w; x.globalAlpha = 0.8; x.drawImage(this.cl, X, 20 + hash2(i, 7) * 170, w, 240 * s); } x.globalAlpha = 1; }
     this.layers.forEach((L, i) => {
       if (i === 1) for (const g of this.gears) { const gx = ((g.x - camX * 0.2) % 1500 + 1500) % 1500, r = g.r + 10; for (const o of [-1500, 0]) { if (gx + o + r < 0 || gx + o - r > this.VW) continue; x.save(); x.translate(gx + o, g.y - (camY - 400) * 0.12); x.rotate(this.t * g.s); x.drawImage(g.c, -r, -r, r * 2, r * 2); x.restore(); } }
@@ -97,11 +101,11 @@ export class View {
   }
   chunk(cx, cy) {
     const key = cx + ',' + cy; let c = this.chunks.get(key); if (c) { this.chunks.delete(key); this.chunks.set(key, c); return c; }
-    const k = Math.min(2, this.S * 1.02), P = 24, N = CH * T; c = mk((N + P * 2) * k, (N + P * 2) * k); const x = c.getContext('2d'); x.setTransform(k, 0, 0, k, (P - cx * N) * k, (P - cy * N) * k); x.beginPath(); x.rect(cx * N - P, cy * N - P, N + P * 2, N + P * 2); x.clip(); let any = false;
+    const k = Math.min(2, this.S * 1.02), P = 24, N = CH * T; c = mk((N + P * 2) * k, (N + P * 2) * k); const x = c.getContext('2d'); hd.smoothOn(x); x.setTransform(k, 0, 0, k, (P - cx * N) * k, (P - cy * N) * k); x.beginPath(); x.rect(cx * N - P, cy * N - P, N + P * 2, N + P * 2); x.clip(); let any = false;
     for (let ty = cy * CH - 8; ty < cy * CH + CH + 2; ty++) for (let tx = cx * CH - 1; tx <= cx * CH + CH; tx++) paintDecor(x, this.w, this.th, this.name, tx, ty);
     { x.save(); x.setTransform(1, 0, 0, 1, 0, 0); x.globalCompositeOperation = 'source-atop'; x.globalAlpha = 0.3; x.fillStyle = this.th.sky[2]; x.fillRect(0, 0, c.width, c.height); x.restore(); } // 장식은 옅게 → 발판과 구분
     x.beginPath(); x.rect(cx * N, cy * N - P, N, N + P); x.clip();
-    for (let ty = cy * CH - 1; ty < cy * CH + CH; ty++) for (let tx = cx * CH - 1; tx <= cx * CH + CH; tx++) if (tx >= 0 && tx < this.w.W && ty >= 0) { paintTile(x, this.w, this.th, tx, ty, this.name); any = true; } else if (this.w.level.indoor && ty < 0) { x.fillStyle = this.th.deep; x.fillRect(tx * T, ty * T, T + 1, T + 1); paintTile(x, { W: this.w.W, H: this.w.H, tile: () => 1 }, this.th, tx, ty, this.name); }
+    for (let ty = cy * CH - 1; ty < cy * CH + CH; ty++) for (let tx = cx * CH - 1; tx <= cx * CH + CH; tx++) if (tx >= 0 && tx < this.w.W && ty >= 0) { if (!hd.tile(x, this.w, this.name, tx, ty)) paintTile(x, this.w, this.th, tx, ty, this.name); any = true; } else if (this.w.level.indoor && ty < 0) { x.fillStyle = this.th.deep; x.fillRect(tx * T, ty * T, T + 1, T + 1); paintTile(x, { W: this.w.W, H: this.w.H, tile: () => 1 }, this.th, tx, ty, this.name); }
     this.chunks.set(key, c); if (this.chunks.size > 34) this.chunks.delete(this.chunks.keys().next().value); return c;
   }
   // 캐릭터를 따로 그려 달빛 테두리를 입힌다
@@ -113,8 +117,9 @@ export class View {
     x.save(); x.translate(X, Y); if (rot) x.rotate(rot); x.globalAlpha = alpha * 0.95; for (const [a, b] of this.lowfx ? [[0, -1.4], [0, 1.2]] : [[-1.5, 0], [1.5, 0], [0, -1.5], [0, 1.5], [1.1, 1.1], [-1.1, -1.1], [1.1, -1.1], [-1.1, 1.1]]) x.drawImage(o[1], 0, 0, cw, chh, -hw + a, -up + b, w, h); x.globalAlpha = alpha; x.drawImage(o[0], 0, 0, cw, chh, -hw, -up, w, h); x.restore(); x.globalAlpha = 1;
   }
 
+  hdCat() { return HD.cat && (this.outfit?.id || 'red') === 'red'; } // 손그림 꾸꾸는 기본 빨간 목도리 차림만 있다 → 다른 옷은 기존 그림
   render(w, rew, time) {
-    const x = this.x, S = this.S, s = w.s, p = s.p, t = this.t, z = this.cam.z; this.ensure();
+    const x = this.x, S = this.S, s = w.s, p = s.p, t = this.t, z = this.cam.z; this.ensure(); if (this.hdv !== HD.ver) { this.hdv = HD.ver; this.chunks = new Map(); } // 새 손그림 에셋이 들어오면 지형을 다시 굽는다
     const sh = this.shake, cxm = this.cam.x + (sh ? Math.sin(t * 71) * sh * 0.6 : 0), cym = this.cam.y + (sh ? Math.cos(t * 83) * sh * 0.6 : 0); this.backdrop(this.cam.x, this.cam.y);
     const vw = this.VW / z, vh = VH / z, x0 = cxm - vw / 2, y0 = cym - vh / 2, k = S * z, setW = () => x.setTransform(k, 0, 0, k, -x0 * k, -y0 * k), on = (a, b, m = 80) => a > x0 - m && a < x0 + vw + m && b > y0 - m - 100 && b < y0 + vh + m + 100; setW();
     const lights = [];
@@ -122,7 +127,7 @@ export class View {
     for (const e of s.ents) if (on(e.x, e.y)) this.entBack(e, t, lights, w);
     const N = CH * T; for (let cy = Math.floor((y0 - 24) / N); cy <= Math.floor((y0 + vh) / N); cy++) for (let cx = Math.floor((x0 - 24) / N); cx <= Math.floor((x0 + vw + 24) / N); cx++) if (cx >= 0 && cx * CH < w.W && cy * CH < w.H + 8) x.drawImage(this.chunk(cx, cy), cx * N - 24, cy * N - 24, N + 48, N + 48);
     for (const e of s.ents) if (on(e.x, e.y, 120)) this.entFront(e, t, w);
-    for (const m of w.movers) { const [mx, my] = w.moverPos(m, s.t); this.carpet(mx, my, m.w * T, t); lights.push([mx + m.w * 24, my + 10, 130, '#b07aff', 0.5]); }
+    for (const m of w.movers) { const [mx, my] = w.moverPos(m, s.t); if (!(this.name === 'hills' && hd.mover(x, this.name, mx, my, m.w))) this.carpet(mx, my, m.w * T, t); lights.push([mx + m.w * 24, my + 10, 130, '#b07aff', 0.5]); }
     // 조명
     lights.push([p.x, p.y - 24, 190, '#fff0dc', 0.75]); for (const q of s.pr) if (q.k === 'orb') lights.push([q.x, q.y, 130, '#ff7ac8', 0.9]); for (const e of s.ents) if (e.k === 'boss' && !e.gone) lights.push([e.x, e.y - 40, 190, '#c080ff', 0.8]);
     const L = this.light, lx = L.getContext('2d'), q5 = L.height / VH * z; lx.setTransform(1, 0, 0, 1, 0, 0); lx.globalCompositeOperation = 'source-over'; lx.globalAlpha = 1; lx.fillStyle = this.th.amb; lx.fillRect(0, 0, L.width, L.height); lx.globalCompositeOperation = 'lighter'; for (const [a, b, r, c, al] of lights) { lx.globalAlpha = al; lx.drawImage(glow(c), (a - x0 - r) * q5, (b - y0 - r) * q5, r * 2 * q5, r * 2 * q5); }
@@ -134,7 +139,7 @@ export class View {
     this.shadowCat(w, t);
     for (const g of this.ghosts) { x.save(); x.translate(g.x, g.y); x.scale(g.d, 1); x.globalAlpha = (1 - g.t / (g.rew ? 0.5 : 0.24)) * 0.34; const c = g.c, col = g.rew ? '#ffffff' : '#ff9fb2'; chain(x, [[c.hx - 1, c.hy, 10], [(c.hx + c.sx) / 2, (c.hy + c.sy) / 2, 10.5], [c.sx, c.sy, 11], [c.dx, c.dy, 12]]); x.fillStyle = col; x.fill(); x.restore(); } x.globalAlpha = 1;
     const blink = p.inv > 0.3 && p.hurt <= 0 && !p.dead && p.dT <= 0 && Math.sin(t * 44) > 0.2, A = p.dead ? clamp(1.3 - p.dead, 0.25, 1) : blink ? 0.4 : 1;
-    if (!(p.dead && p.dk === 'fall')) { if (p.g) { x.fillStyle = 'rgba(90,60,110,.2)'; x.beginPath(); x.ellipse(p.x, p.y + 1, 27, 4, 0, 0, TAU); x.fill(); } this.rimmed(0, p.x, p.y, p.dir, 86, 92, 46, (c) => this.rig.draw(c, { outfit: this.outfit }), p.gT >= 0 ? '#7fdcff' : this.th.rim, A); }
+    if (!(p.dead && p.dk === 'fall')) { if (p.g) { x.fillStyle = 'rgba(90,60,110,.2)'; x.beginPath(); x.ellipse(p.x, p.y + 1, 27, 4, 0, 0, TAU); x.fill(); } if (!(this.hdCat() && this.cs.draw(x, p, p.x, p.y, p.dir, A))) this.rimmed(0, p.x, p.y, p.dir, 86, 92, 46, (c) => this.rig.draw(c, { outfit: this.outfit }), p.gT >= 0 ? '#7fdcff' : this.th.rim, A); }
     if (p.gT >= 0) { x.strokeStyle = p.gT < 0.2 ? 'rgba(60,190,255,.95)' : 'rgba(90,170,230,.45)'; x.lineWidth = 2.5; x.beginPath(); x.arc(p.x + p.dir * 8, p.y - 28, 34, p.dir > 0 ? -0.9 : Math.PI - 0.9, p.dir > 0 ? 0.9 : Math.PI + 0.9); x.stroke(); }
     if (p.dead && p.dk !== 'fall') this.ghostCat(p.x, p.y - 30 - p.dead * 46, t, clamp(p.dead * 2, 0, 0.9) * clamp(2.6 - p.dead, 0, 1));
     if (p.idle > 12) { x.fillStyle = '#7d6bb0'; for (let i = 0; i < 3; i++) { const u = (t * 0.5 + i / 3) % 1; x.globalAlpha = Math.sin(u * Math.PI); x.font = `${8 + u * 8}px Jua, sans-serif`; x.fillText('z', p.x + p.dir * 24 + u * 16, p.y - 30 - u * 34); } x.globalAlpha = 1; }
@@ -175,10 +180,12 @@ export class View {
       const cr = this.t * (2 + warm * 18) + e.x; x.strokeStyle = '#b8bfd0'; x.lineWidth = 2.6; x.beginPath(); x.moveTo(12, -15); x.lineTo(12, -21); x.lineTo(12 + Math.cos(cr) * 8, -21 + Math.sin(cr) * 2.4); x.stroke(); x.fillStyle = '#ffd468'; x.beginPath(); x.arc(12 + Math.cos(cr) * 8, -21 + Math.sin(cr) * 2.4, 3, 0, TAU); x.fill();
       x.strokeStyle = '#5b3f4c'; x.lineWidth = 1.5; x.beginPath(); if (warm > 0.15) { for (const [a, d] of [[8, 1], [17, -1]]) { x.moveTo(a - 2 * d, -2.5); x.lineTo(a + 1.5 * d, 0); x.lineTo(a - 2 * d, 2.5); } } else { x.moveTo(6.2, 0.6); x.arc(8, 0.6, 1.8, Math.PI, 0); x.moveTo(15.2, 0.6); x.arc(17, 0.6, 1.8, Math.PI, 0); } x.stroke();
       x.fillStyle = 'rgba(255,90,120,.35)'; x.beginPath(); x.ellipse(5, 5, 2.6, 1.5, 0, 0, TAU); x.ellipse(20, 5, 2.6, 1.5, 0, 0, TAU); x.fill(); x.restore(); }
+    if (e.k === 'cp' && this.name === 'hills' && HD.tiles.hills?.t.cushion) { const pulse = e.on ? 1 + Math.sin(t * 3) * 0.03 : 1; x.save(); x.translate(e.x, e.y); x.scale(pulse, 1); x.globalAlpha = e.on ? 1 : 0.78; hd.tileProp(x, 'hills', 'cushion', 0, 0, 64, 9); x.restore(); x.globalAlpha = 1; return; } // 손그림 방석
     if (e.k === 'cp') { const X = e.x, Y = e.y, pulse = e.on ? 1 + Math.sin(t * 3) * 0.03 : 1; x.save(); x.translate(X, Y); x.scale(pulse, 1); x.fillStyle = e.on ? '#f0648f' : '#9fb4dd'; x.beginPath(); x.roundRect(-32, -13, 64, 13, 7); x.fill(); x.fillStyle = e.on ? '#ff9dbd' : '#c5d5f2'; x.beginPath(); x.roundRect(-29, -17, 58, 11, 6); x.fill(); x.fillStyle = e.on ? '#fff6d0' : '#ffffff'; x.beginPath(); x.ellipse(0, -10, 5, 3, 0, 0, TAU); x.fill(); for (const a of [-7, -2.5, 2.5, 7]) { x.beginPath(); x.arc(a, -14 + Math.abs(a) * 0.12, 1.6, 0, TAU); x.fill(); } x.fillStyle = '#f2c14e'; for (const a of [-32, 32]) { x.beginPath(); x.arc(a, -4, 3, 0, TAU); x.fill(); } x.restore(); }
   }
   item(e, t) {
     const x = this.x; if (e.got) return; if (e.old) x.globalAlpha = 0.4; const b = Math.sin(t * 3 + e.x * 0.02) * 3;
+    if ((e.k === 'bell' || e.k === 'churu') && HD.ui) { const ch = e.k === 'churu', z = ch ? 36 : 28, sx = ch ? 1 : 0.55 + Math.abs(Math.cos(t * 2.6 + e.x * 0.01)) * 0.45; x.save(); x.translate(e.x, e.y + b - (ch ? 20 : 0)); x.globalAlpha = (e.old ? 0.25 : 0.85); x.drawImage(glow('#ffffff'), -z * 0.8, -z * 0.8, z * 1.6, z * 1.6); x.globalAlpha = e.old ? 0.45 : 1; if (ch) x.rotate(Math.sin(t * 1.6) * 0.08); x.scale(sx, 1); hd.icon(x, e.k, 0, 0, z); x.restore(); x.globalAlpha = 1; return; } // 손그림 방울·츄르
     if (e.k === 'bell') { const sx = Math.cos(t * 2.6 + e.x * 0.01); x.save(); x.translate(e.x, e.y + b); x.globalAlpha = 0.8; x.drawImage(glow('#ffffff'), -19, -19, 38, 38); x.globalAlpha = 1; x.scale(0.45 + Math.abs(sx) * 0.55, 1); x.fillStyle = '#b9791c'; x.beginPath(); x.arc(0, 0.8, 8.2, 0, TAU); x.fill(); x.fillStyle = '#f7cf54'; x.beginPath(); x.arc(0, 0, 7.4, 0, TAU); x.fill(); x.fillStyle = '#fff3b8'; x.beginPath(); x.arc(-2.4, -2.8, 2.2, 0, TAU); x.fill(); x.fillStyle = '#6b4410'; x.fillRect(-5, 0.4, 10, 1.4); x.beginPath(); x.arc(0, 3.4, 1.6, 0, TAU); x.fill(); x.fillStyle = '#d99a2a'; x.beginPath(); x.arc(0, -8, 2, 0, TAU); x.fill(); x.restore(); }
     const stick = (c1, c2, c3, s) => { x.save(); x.translate(e.x, e.y - (e.k === 'churu' ? 20 : 0) + b); x.globalAlpha = e.old ? 0.25 : 0.9; x.drawImage(glow('#ffffff'), -40, -40, 80, 80); x.globalAlpha = e.old ? 0.45 : 1; x.rotate(0.35 + Math.sin(t * 1.6) * 0.08); x.scale(s, s); x.fillStyle = c2; x.beginPath(); x.roundRect(-5, -16, 10, 30, 2); x.fill(); x.fillStyle = c1; x.beginPath(); x.roundRect(-5, -16, 7, 30, 2); x.fill(); x.fillStyle = '#fff8e8'; x.fillRect(-5, -6, 10, 11); x.fillStyle = c3; x.beginPath(); x.ellipse(0, -0.2, 3.4, 2, 0, 0, TAU); x.moveTo(3, -0.2); x.lineTo(5, -2.2); x.lineTo(5, 1.8); x.fill(); x.fillStyle = c2; x.beginPath(); x.moveTo(-5, -16); x.lineTo(-2, -20); x.lineTo(2, -20); x.lineTo(5, -16); x.fill(); x.restore(); };
     if (e.k === 'churu') stick('#ff8fb4', '#d64b7c', '#e0413a', 0.95); if (e.k === 'gold') { stick('#ffd24a', '#d08a1a', '#b9791c', 1.2); if (Math.random() < 0.08) this.p({ x: e.x + (Math.random() - 0.5) * 34, y: e.y + (Math.random() - 0.5) * 34, vy: -14, life: 0.7, s: 3, c: '#fff3b8', k: 'star' }); } if (e.k === 'heart') stick('#ff5a7a', '#a31f48', '#ff5a7a', 1.45); x.globalAlpha = 1;
@@ -237,12 +244,14 @@ export class View {
   title(dt, t) {
     this.setTheme('hills'); this.t += dt; const x = this.x; this.backdrop(t * 26, 480); const W = this.VW, S = this.S; x.setTransform(S, 0, 0, S, 0, 0); const cx = W > 760 ? W * 0.7 : W * 0.5, cy = VH * (W > 760 ? 0.87 : 0.94);
     cloud(x, cx - 170, cy + 46, 1.5); cloud(x, cx + 180, cy + 50, 1.5); x.fillStyle = '#8fcfc8'; x.beginPath(); x.ellipse(cx, cy + 34, 232, 46, 0, 0, TAU); x.fill(); x.fillStyle = '#bfe5dd'; x.beginPath(); x.ellipse(cx, cy + 20, 232, 44, 0, 0, TAU); x.fill(); x.save(); x.clip(); for (let i = 0; i < 46; i++) { const a = cx - 225 + hash2(i, 1) * 450, b = cy - 18 + hash2(i, 2) * 78, c = ['#ff9fb2', '#8fb8dd', '#6fb59f'][i % 3]; x.fillStyle = c; if (i % 3 < 2) { for (let q = 0; q < 5; q++) { x.beginPath(); x.arc(a + Math.cos(q * 1.257) * 4.4, b + Math.sin(q * 1.257) * 3.2, 2.9, 0, TAU); x.fill(); } x.fillStyle = '#ffe28a'; x.beginPath(); x.arc(a, b, 2, 0, TAU); x.fill(); } else { x.beginPath(); x.ellipse(a, b, 8, 2.8, -0.6, 0, TAU); x.fill(); } } x.restore(); x.strokeStyle = '#fffaf0'; x.lineWidth = 11; x.beginPath(); x.ellipse(cx, cy + 20, 232, 44, 0, 0, TAU); x.stroke(); x.fillStyle = 'rgba(80,110,120,.18)'; x.beginPath(); x.ellipse(cx + 8, cy - 2, 92, 11, 0, 0, TAU); x.fill();
-    this.titleRig.update({ st: 'n', g: 1, vx: 0, vy: 0, pose: 'sit', dist: 0 }, dt); const s = W > 760 ? 3.7 : 2.4, z = this.cam.z; this.cam.z = s; x.save(); x.translate(cx + 14, cy - 3); x.scale(s, s); this.rimmed(0, 0, 0, W > 760 ? -1 : 1, 70, 78, 12, (c) => this.titleRig.draw(c, { outfit: this.outfit }), '#ffffff'); x.restore(); this.cam.z = z;
+    this.titleRig.update({ st: 'n', g: 1, vx: 0, vy: 0, pose: 'sit', dist: 0 }, dt); const s = W > 760 ? 3.7 : 2.4, z = this.cam.z; const pose = { pose: 'sit', g: 1 }; this.titleCs.update(pose, dt); if (!(this.hdCat() && this.titleCs.draw(x, pose, cx + 14, cy + 2, W > 760 ? -1 : 1, 1, s * 0.62))) { this.cam.z = s; x.save(); x.translate(cx + 14, cy - 3); x.scale(s, s); this.rimmed(0, 0, 0, W > 760 ? -1 : 1, 70, 78, 12, (c) => this.titleRig.draw(c, { outfit: this.outfit }), '#ffffff'); x.restore(); this.cam.z = z; }
     if (Math.random() < dt * 8) this.p({ x: Math.random() * W, y: VH * 0.5 + Math.random() * VH * 0.5, vx: -8, vy: -14, life: 5, s: 1.8, c: '#ffffff', k: 'petal' }); this.tick(dt); x.setTransform(S, 0, 0, S, 0, 0); this.particles(); this.post();
   }
   tick(dt) { for (const q of this.parts) { q.t += dt; q.vy += q.g * dt; q.x += q.vx * dt; q.y += q.vy * dt; } this.parts = this.parts.filter((q) => q.t < q.life); }
   scene(id, dt, st) { // st: 장면 시작 후 시간
+    refresh();
     this.t += dt; const x = this.x, S = this.S, W = this.VW, cx = W / 2, t = this.t; this.setTheme(id === 'grab' ? 'castle' : id === 'mirror' ? 'candy' : 'hills'); const E = (a, b, c, d, f, r = 0) => { x.fillStyle = f; x.beginPath(); x.ellipse(a, b, c, d, r, 0, TAU); x.fill(); }; const cat = (X, Y, s, pose, dir, o = {}) => { const z = this.cam.z; this.cam.z = s; x.save(); x.translate(X, Y); x.scale(s, s); this.rimmed(o.i || 0, 0, 0, dir, 90, 96, 46, (c) => (o.rig || this.titleRig).draw(c, { outfit: this.outfit, shadow: o.shadow }), o.rim || '#ffffff', o.a === undefined ? 1 : o.a); x.restore(); this.cam.z = z; };
+    { x.setTransform(S, 0, 0, S, 0, 0); const r = hd.cutscene(x, id, W, VH, st, t); if (r) { hd.cutFx(this, id, r, dt, t); this.tick(dt); x.setTransform(S, 0, 0, S, 0, 0); this.particles(); this.post(); return; } } // 손그림 컷신이 준비됐으면 그것을
     const man = (up) => { x.fillStyle = '#7fb2c9'; x.beginPath(); x.roundRect(-21, 4, 42, 48, 14); x.fill(); x.strokeStyle = '#7fb2c9'; x.lineWidth = 11; x.lineCap = 'round'; x.beginPath(); x.moveTo(-17, 14); x.lineTo(-38, up ? -10 + Math.sin(t * 9) * 6 : 22); x.moveTo(17, 14); x.lineTo(38, up ? -10 - Math.sin(t * 9) * 6 : 22); x.stroke(); E(0, -14, 20, 20, '#f0c8a8'); x.fillStyle = '#3a2a2a'; x.beginPath(); x.arc(0, -18, 21, Math.PI, 0); x.fill(); E(-7, -11, 2.4, 3, '#2a1a1a'); E(7, -11, 2.4, 3, '#2a1a1a'); };
     if (id === 'bed') {
       x.setTransform(S, 0, 0, S, 0, 0); const g = x.createLinearGradient(0, 0, 0, VH); g.addColorStop(0, '#fff4dc'); g.addColorStop(1, '#ffe3c4'); x.fillStyle = g; x.fillRect(0, 0, W, VH); x.fillStyle = 'rgba(255,205,150,.22)'; for (let i = 0; i < W; i += 44) x.fillRect(i, 0, 20, VH);

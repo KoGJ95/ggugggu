@@ -1,0 +1,32 @@
+{
+"files": [
+"cutscenes/bed.jpg",
+"cutscenes/bed.webp",
+"cutscenes/manifest.json",
+"sprites/kkukku_starter.json",
+"sprites/kkukku_starter.png",
+"tiles/ch1_hills.json",
+"tiles/ch1_hills.png",
+"backgrounds/bg_ch1_L0_sky.webp",
+"backgrounds/bg_ch1_L1_hills.webp",
+"backgrounds/bg_ch1_L2_clouds.webp",
+"backgrounds/manifest.json",
+"ui/ui_hud.json",
+"ui/ui_hud.png"
+],
+"v": {
+"cutscenes/bed.jpg": 97352495,
+"cutscenes/bed.webp": 97352495,
+"cutscenes/manifest.json": 97352495,
+"sprites/kkukku_starter.json": 97352496,
+"sprites/kkukku_starter.png": 97352496,
+"tiles/ch1_hills.json": 97352496,
+"tiles/ch1_hills.png": 97352496,
+"backgrounds/bg_ch1_L0_sky.webp": 97352496,
+"backgrounds/bg_ch1_L1_hills.webp": 97352496,
+"backgrounds/bg_ch1_L2_clouds.webp": 97352496,
+"backgrounds/manifest.json": 97352496,
+"ui/ui_hud.json": 97352496,
+"ui/ui_hud.png": 97352496
+}
+}

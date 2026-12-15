@@ -1,0 +1,26 @@
+{
+  "resolution": [
+    1280,
+    720
+  ],
+  "chapters": {
+    "ch1_hills": {
+      "ready": true,
+      "seamlessX": true,
+      "layers": [
+        {
+          "file": "backgrounds/bg_ch1_L0_sky.webp",
+          "parallax": 0.08
+        },
+        {
+          "file": "backgrounds/bg_ch1_L1_hills.webp",
+          "parallax": 0.22
+        },
+        {
+          "file": "backgrounds/bg_ch1_L2_clouds.webp",
+          "parallax": 0.42
+        }
+      ]
+    }
+  }
+}

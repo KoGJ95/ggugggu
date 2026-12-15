@@ -2,12 +2,12 @@ import './compat.js';
 import { World, DT, isEnemy } from './world.js';
 import { LEVELS } from './levels.js';
 import { View } from './view.js';
-import { PixelView } from './px/pview.js';
-import { PX } from './px/config.js';
 import { OUTFITS, CatRig } from './rig.js';
 import { THEMES, paintSky, paintLayers, LAYER } from './art.js';
 import { initAudio, setVolume, sfx, music, setIntense, duck, suspend, purr } from './audio.js';
 import { clamp, fmtTime, fmtTimeMs, lerp } from './util.js';
+import { HD } from './hd/sheets.js';
+import { iconCss } from './hd/draw.js';
 
 const $ = (s) => document.querySelector(s), $$ = (s) => [...document.querySelectorAll(s)];
 const LIMIT = 1800, LIVES = 9, KEY = 'kkukku-save-1';
@@ -40,8 +40,7 @@ const golds = () => Object.values(save.goldIds).reduce((a, v) => a + v.length, 0
 const maxLives = () => (perk('ten') ? LIVES + 1 : LIVES);
 const L = (ko, en) => (save.set.lang === 'ko' ? ko : en);
 
-const view = PX.on ? new PixelView($('#game')) : new View($('#game')); // 픽셀아트 파이프라인 (?vec 로 예전 벡터 그래픽)
-view.onUi = () => { if (w) hud(true); };
+const view = new View($('#game'));
 let mode = 'title', w = null, ci = 0, lives = LIVES, used = 0, isRun = false, acc = 0, freeze = 0, slow = 0, last = 0, screen = null, backTo = 'title', device = window.matchMedia?.('(pointer:coarse)').matches ? 'touch' : 'key', rw = null, hintOn = null, chTime = 0, prev = { x: 0, y: 0, t: 0 };
 
 // ───────── 입력 ─────────
@@ -142,7 +141,7 @@ function chapterPanel() {
 }
 function wardrobePanel() {
   $('#wallet').textContent = L(`모은 방울 ${save.bells}개`, `${save.bells} bells`); const box = $('#fits'); box.textContent = '';
-  for (const f of OUTFITS) { if (f.secret && !save.owned.includes(f.id)) continue; const b = document.createElement('button'), c = document.createElement('canvas'), own = save.owned.includes(f.id), on = save.outfit === f.id, sm = document.createElement('small'); b.className = 'fit' + (on ? ' on' : ''); b.dataset.id = f.id; c.width = 270; c.height = 180; if (!view.drawFit?.(c, f)) { const x = c.getContext('2d'); x.translate(128, 172); x.scale(2.45, 2.45); const r = new CatRig(); r.t = 2; r.blink = 9; r.update({ st: 'n', g: 1, vx: 0, vy: 0, pose: 'sit' }, 0.016); r.draw(x, { outfit: f }); } c.style.imageRendering = 'pixelated'; sm.textContent = on ? L('입는 중', 'Wearing') : own ? L('입기', 'Wear') : L(`방울 ${f.price}개`, `${f.price} bells`); b.append(c, L(f.ko, f.en), document.createElement('br'), sm);
+  for (const f of OUTFITS) { if (f.secret && !save.owned.includes(f.id)) continue; const b = document.createElement('button'), c = document.createElement('canvas'), own = save.owned.includes(f.id), on = save.outfit === f.id, sm = document.createElement('small'); b.className = 'fit' + (on ? ' on' : ''); b.dataset.id = f.id; c.width = 270; c.height = 180; const x = c.getContext('2d'); x.translate(128, 172); x.scale(2.45, 2.45); const r = new CatRig(); r.t = 2; r.blink = 9; r.update({ st: 'n', g: 1, vx: 0, vy: 0, pose: 'sit' }, 0.016); r.draw(x, { outfit: f }); sm.textContent = on ? L('입는 중', 'Wearing') : own ? L('입기', 'Wear') : L(`방울 ${f.price}개`, `${f.price} bells`); b.append(c, L(f.ko, f.en), document.createElement('br'), sm);
     b.onclick = () => { if (!own) { if (save.bells < f.price) { sfx('no'); sm.textContent = L(`${f.price - save.bells}개 부족`, `${f.price - save.bells} short`); return; } save.bells -= f.price; save.owned.push(f.id); sfx('gold'); } else sfx('ok'); save.outfit = f.id; view.outfit = f; store(); wardrobePanel(); $(`#fits [data-id=${f.id}]`).focus(); }; box.append(b); }
 }
 async function rankPanel(n) {
@@ -218,9 +217,10 @@ const H = {};
 const setHtml = (id, k, f) => { if (H[id] !== k) { H[id] = k; $(id).innerHTML = f(); } }; // 고정된 SVG 문자열만 넣는다
 function hud(force) {
   if (!w) return; if (force) for (const k in H) delete H[k]; const s = w.s, p = s.p, ez = save.set.easy;
-  const U = view.ui, ic = (n) => `<i class="pxui pxui-${n}"></i>`; // 픽셀 HUD 아이콘이 있으면 그것을
-  setHtml('#hp', `${p.hp}/${p.max}${U}`, () => Array.from({ length: p.max }, (_, i) => (U ? ic(i < p.hp ? 'ui_heart_on' : 'ui_heart_off') : i < p.hp ? HEART.replace('"F"', '"#ff5a6e"') : HEART.replace('"F"', '"#3a2a4a"').replace('<svg', '<svg class="off"'))).join(''));
-  setHtml('#lives', (ez ? 'ez' : lives) + U, () => (ez ? (U ? ic('ui_paw_on') : PAW) + ' ∞' : Array.from({ length: maxLives() }, (_, i) => (U ? ic(i < lives ? 'ui_paw_on' : 'ui_paw_off') : i < lives ? PAW : PAW.replace('<svg', '<svg class="off"'))).join('')));
+  const hi = HD.ui && [iconCss('heart_full'), iconCss('heart_empty')]; document.body.classList.toggle('hdui', !!HD.ui); // 손그림 HUD 아이콘이 있으면 하트를 그것으로
+  if (hi && hi[0] && hi[1]) { const k = `hd${p.hp}/${p.max}`; if (H['#hp'] !== k) { H['#hp'] = k; const e = $('#hp'); e.textContent = ''; for (let i = 0; i < p.max; i++) { const h = document.createElement('i'); h.className = 'hdi' + (i < p.hp ? '' : ' off'); h.style.cssText = hi[i < p.hp ? 0 : 1]; e.append(h); } } }
+  else setHtml('#hp', `${p.hp}/${p.max}`, () => Array.from({ length: p.max }, (_, i) => (i < p.hp ? HEART.replace('"F"', '"#ff5a6e"') : HEART.replace('"F"', '"#3a2a4a"').replace('<svg', '<svg class="off"'))).join(''));
+  setHtml('#lives', ez ? 'ez' : lives, () => (ez ? PAW + ' ∞' : Array.from({ length: maxLives() }, (_, i) => (i < lives ? PAW : PAW.replace('<svg', '<svg class="off"'))).join('')));
   const left = isRun && !ez && save.run ? save.run.limit - save.run.time : null, c = $('#clock'), tx = left !== null ? L('알람까지 ', 'Alarm in ') + fmtTime(left) : fmtTime(chTime); if (c.textContent !== tx) { c.textContent = tx; c.classList.toggle('low', left !== null && left < 300); }
   const q = L('방울', 'Bells') + ` ${s.bells}` + (w.total.gold ? ` · ` + L('황금 츄르', 'Golden') + ` ${(save.goldIds[ci + 1] || []).length}/${w.total.gold}` : ''); if ($('#coins').textContent !== q) $('#coins').textContent = q;
   const b = s.bossOn && s.ents.find((e) => e.k === 'boss'); $('#boss').hidden = !b || b.gone || b.hp <= 0; if (b) $('#boss i').style.width = clamp(b.hp / 42 * 100, 0, 100) + '%';

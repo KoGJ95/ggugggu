@@ -1,0 +1,54 @@
+// 안 B(손그림 2D 카툰, HD 2x) 에셋 레지스트리와 불러오기.
+// public/assets/art_v2/index.json(scripts/sync-art-v2.py 가 만든다)에 있는 파일만 요청한다 → 없는 그림은 기존 코드 그림으로 그린다.
+// 납품이 늘어나면(컷신 ready=true, 꾸꾸 풀시트 등) 다시 읽어서 자동으로 바꿔 끼운다.
+const BASE = 'assets/art_v2/';
+export const REG = { frames: new Map(), anims: new Map(), ver: 0 };
+// cuts: 컷신 id → {img, kb}, bg: 테마 → [{img, f}], tiles: 테마 → {img, t}, ui: {img, f, w, h}, cat: 꾸꾸 시트 종류('full'|'starter'|null)
+export const HD = { cuts: {}, bg: {}, tiles: {}, ui: null, cat: null, ver: 0 };
+
+// 시트(STYLE: ART_V2_SPEC 3장 JSON) → 프레임·애니메이션. 같은 시트를 다시 넣으면 통째로 바꾼다.
+export function addSheet(prefix, img, json) {
+  const F = json.frames || {}, A = json.animations || {}, [ax, ay] = json.anchor || [0.5, 0.92], sc = json.scale || 2, p = prefix + '/';
+  for (const M of [REG.frames, REG.anims]) for (const k of [...M.keys()]) if (k.startsWith(p)) M.delete(k);
+  for (const n in F) { const f = F[n]; REG.frames.set(p + n, { img, x: f.x, y: f.y, w: f.w, h: f.h, px: f.w * (f.anchor?.[0] ?? ax), py: f.h * (f.anchor?.[1] ?? ay), sc, anchors: {} }); }
+  for (const n in A) {
+    const a = A[n], fr = (a.frames || []).map((k) => REG.frames.get(p + k)).filter(Boolean);
+    if (fr.length) REG.anims.set(p + n, { name: n, frames: fr, fps: a.fps || 8, loop: a.loop !== false, events: a.events || {}, by: a.by, stride: a.stride, next: a.next });
+  }
+  REG.ver++;
+}
+export const anim = (n) => REG.anims.get(n);
+export const frame = (n) => REG.frames.get(n);
+
+let V = {}, has = new Set(), busy = null, last = -1e9;
+const memo = new Map();
+const vu = (u) => BASE + u + (V[u] ? '?v=' + V[u] : '');
+const getJ = (u) => fetch(vu(u), { cache: 'no-cache' }).then((r) => (r.ok ? r.json() : null)).catch(() => null);
+const getI = (u) => { const k = vu(u); if (!memo.has(k)) memo.set(k, new Promise((ok) => { const i = new Image(); i.onload = () => ok(i); i.onerror = () => ok(null); i.src = k; })); return memo.get(k); };
+// 같은 버전의 JSON 은 다시 받지 않는다
+const jmemo = new Map(), getJm = (u) => { const k = vu(u); if (!jmemo.has(k)) jmemo.set(k, getJ(u)); return jmemo.get(k); };
+const first = async (...us) => { for (const u of us) if (u && has.has(u)) { const i = await getI(u); if (i) return i; } return null; };
+
+// 처음 한 번, 그리고 이야기·챕터를 시작할 때 (최대 30초에 한 번) 새 납품을 확인한다
+export function refresh(force) {
+  const now = performance.now(); if (busy || (!force && now - last < 30000)) return busy; last = now;
+  return (busy = load().catch(() => {}).finally(() => { busy = null; }));
+}
+async function load() {
+  const idx = await getJ('index.json'); if (!idx) return; has = new Set(idx.files || []); V = idx.v || {}; const jobs = [];
+  if (has.has('cutscenes/manifest.json')) jobs.push(getJm('cutscenes/manifest.json').then((m) => Promise.all(Object.entries(m?.scenes || {}).map(async ([id, s]) => {
+    if (!s.ready) { delete HD.cuts[id]; return; } const img = await first(s.webp, s.jpg); if (img) HD.cuts[id] = { img, kb: s.kenBurns || { scaleFrom: 1, scaleTo: 1.04, dx: 0, dy: -8 } };
+  }))));
+  if (has.has('backgrounds/manifest.json')) jobs.push(getJm('backgrounds/manifest.json').then((m) => Promise.all(Object.entries(m?.chapters || {}).map(async ([k, c]) => {
+    const th = k.split('_')[1]; if (!c.ready || !th) return; const L = await Promise.all((c.layers || []).map(async (l) => ({ img: await first(l.file, l.file?.replace(/\.webp$/, '.png')), f: l.parallax ?? 0.2 })));
+    if (L.length && L.every((l) => l.img)) HD.bg[th] = L;
+  }))));
+  for (const f of has) { const m = f.match(/^tiles\/ch\d+_([a-z]+)\.json$/); if (m) jobs.push(getJm(f).then(async (j) => { const img = j && (await first('tiles/' + j.image, f.replace(/\.json$/, '.png'))); if (img) HD.tiles[m[1]] = { img, t: j.tiles || {} }; })); }
+  if (has.has('ui/ui_hud.json')) jobs.push(getJm('ui/ui_hud.json').then(async (j) => { const img = j && (await first('ui/' + j.image)); if (img) HD.ui = { img, f: j.frames || {}, w: img.naturalWidth, h: img.naturalHeight, url: vu('ui/' + j.image) }; }));
+  // 꾸꾸: 풀시트가 오면 스타터를 대신한다
+  const kind = has.has('sprites/kkukku.json') ? 'full' : has.has('sprites/kkukku_starter.json') ? 'starter' : null, cj = kind && (kind === 'full' ? 'sprites/kkukku.json' : 'sprites/kkukku_starter.json');
+  if (kind && (HD.cat !== kind || HD.catV !== vu(cj))) jobs.push(getJm(cj).then(async (j) => { const img = j && (await first('sprites/' + j.image)); if (!img) return; tuneCat(j); addSheet('kkukku', img, j); HD.cat = kind; HD.catV = vu(cj); }));
+  await Promise.allSettled(jobs); HD.ver++;
+}
+// 달리기는 이동 거리로 프레임을 넘겨 발이 미끄러지지 않게 한다
+function tuneCat(j) { const r = j.animations?.run; if (r && !r.by) { r.by = 'dist'; r.stride = Math.max(60, (r.frames?.length || 2) * 28); } }

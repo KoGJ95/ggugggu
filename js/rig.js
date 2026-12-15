@@ -132,7 +132,7 @@ export class CatRig {
     leg(fa[0] + 3, fa[1], c.ffx, c.ffy, true, true);
     leg(ha[0] + 4, ha[1], c.hfx, c.hfy, false, true);
     // 꼬리
-    if (!o.noTail) { let a = Math.PI + c.tb, x = c.hx - 7, y = c.hy - 3; const P = [[x, y, 4.8]], n = 7; for (let i = 0; i < n; i++) { a += c.tc + Math.sin(t * 2.6 - i * 0.55) * 0.05; x += Math.cos(a) * 5.7; y += Math.sin(a) * 5.7; P.push([x, y, 4.7 - i * 0.1]); }
+    { let a = Math.PI + c.tb, x = c.hx - 7, y = c.hy - 3; const P = [[x, y, 4.8]], n = 7; for (let i = 0; i < n; i++) { a += c.tc + Math.sin(t * 2.6 - i * 0.55) * 0.05; x += Math.cos(a) * 5.7; y += Math.sin(a) * 5.7; P.push([x, y, 4.7 - i * 0.1]); }
       fillChain(ctx, P, F.fur);
       ctx.strokeStyle = F.dark; ctx.lineCap = 'butt'; ctx.lineWidth = 2.6; ctx.globalAlpha = 0.8; for (let i = 1; i < n - 1; i++) { const dx = P[i + 1][0] - P[i - 1][0], dy = P[i + 1][1] - P[i - 1][1], l = Math.hypot(dx, dy) || 1, r = P[i][2] - 0.1, ux = dx / l, uy = dy / l; ctx.beginPath(); ctx.moveTo(P[i][0] - uy * r, P[i][1] + ux * r); ctx.quadraticCurveTo(P[i][0] + ux * 2, P[i][1] + uy * 2, P[i][0] + uy * r, P[i][1] - ux * r); ctx.stroke(); } ctx.globalAlpha = 1; ctx.lineCap = 'round';
       fillChain(ctx, [P[n - 1], P[n]], F.dark, 1); }

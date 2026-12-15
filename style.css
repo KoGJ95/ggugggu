@@ -38,7 +38,7 @@ html[lang=en] .logo h1{font-size:clamp(44px,13.5vh,130px)}
 label{display:flex;justify-content:space-between;align-items:center;gap:1em;width:min(21em,86vw)}input[type=range]{width:11em;accent-color:var(--gold);touch-action:pan-x}.tog{min-width:6em}
 #hud{position:fixed;top:0;right:0;bottom:0;left:0;z-index:2;pointer-events:none;color:var(--ink)}
 .hl,.hr{position:absolute;top:max(2vh,env(safe-area-inset-top))}.hl{left:max(2.4vh,env(safe-area-inset-left))}.hr{right:max(2.4vh,env(safe-area-inset-right));text-align:right;font-size:1.06em;line-height:1.35}.hl,.hr{background:rgba(255,250,240,.82);border-radius:1em;padding:.35em .8em;box-shadow:0 2px 8px rgba(120,80,120,.14)}
-#hp{display:flex;gap:.22em}#hp svg{width:1.9em;height:1.75em;transition:transform .2s}#hp svg.off{opacity:.42}
+#hp{display:flex;gap:.22em}#hp svg{width:1.9em;height:1.75em;transition:transform .2s}#hp svg.off{opacity:.42}#hp .hdi{display:block;width:1.9em;height:1.9em;margin:-.08em 0;background-repeat:no-repeat;filter:drop-shadow(0 1px 0 rgba(61,42,40,.25))}#hp .hdi.off{opacity:.75}
 #lives{margin-top:.15em;display:flex;gap:.12em;align-items:center}#lives svg{width:1.12em;height:1.12em;}#lives svg.off{opacity:.2}
 #clock.low{color:#e23d4f;animation:pl 1s infinite}@keyframes pl{50%{opacity:.5}}#coins em{font-style:normal;color:var(--gold)}
 #boss{position:absolute;left:50%;bottom:calc(4.5vh + env(safe-area-inset-bottom));transform:translateX(-50%);text-align:center;width:min(56vw,640px)}#boss b{font:400 1.35em Jua;color:#fff;-webkit-text-stroke:.2em #b0447e;paint-order:stroke fill}#boss div{position:relative;height:.72em;background:#fff;border-radius:1em;box-shadow:0 0 0 3px #ffd468;overflow:hidden}#boss i{display:block;height:100%;background:linear-gradient(#ff8ac8,#c92a7c);transition:width .18s}#boss u{position:absolute;top:0;width:2px;height:100%;background:#f2c14e;left:33.3%}#boss u+u{left:66.6%}
@@ -63,7 +63,8 @@ label{display:flex;justify-content:space-between;align-items:center;gap:1em;widt
 @media (pointer:coarse) and (max-height:500px),(max-width:900px) and (max-height:500px){#boss{bottom:auto;top:calc(17vh + env(safe-area-inset-top));width:min(46vw,440px)}#boss b{font-size:1.05em}}
 /* 아주 낮은 화면(640×360 등): 클리어 화면을 압축해 아래 버튼이 잘리지 않게 */
 @media (max-height:400px){#clear{gap:.25em;padding-top:max(1.5vh,env(safe-area-inset-top));padding-bottom:max(1.5vh,env(safe-area-inset-bottom))}#clear h2{font-size:1.7em}#rank{font-size:3.4em}#clear dl{font-size:.82em;line-height:1.25}#clear small,#place{font-size:.8em}#clear button{padding:.3em .9em}#clear button.big{font-size:1.05em}#name{padding:.25em .7em}}
-/* 픽셀아트 모드 HUD: 알약 상자 없이 1px 진한 자두색 외곽선만 (STYLE_BIBLE 1-6) */
-.px .hl,.px .hr{background:none;box-shadow:none;color:#fffdf7;text-shadow:1px 0 #241926,-1px 0 #241926,0 1px #241926,0 -1px #241926,1px 1px #241926,-1px -1px #241926,1px -1px #241926,-1px 1px #241926}
-.px #hp .pxui{margin-right:calc(var(--pk)*2px)}.px #lives .pxui{margin-right:calc(var(--pk)*1px)}
-.px .tb.rw,.px .tb.ps{color:transparent}.px .tb.rw::before,.px .tb.ps::before{margin-top:.15em}
+
+/* 안 B 손그림 HUD 아이콘 (ui_hud.png 가 있을 때 body.hdui) */
+body.hdui #clock::before{content:'';display:inline-block;width:1.35em;height:1.35em;margin:-.2em .25em 0 0;vertical-align:middle;background:url(assets/art_v2/ui/ui_hud.png) no-repeat 28.5714% 0/800% 100%}
+body.hdui .tb.rw{font-size:0;background-image:url(assets/art_v2/ui/ui_hud.png);background-repeat:no-repeat;background-size:800% 100%;background-position:28.5714% 0;background-color:rgba(255,250,240,.62);background-origin:content-box;padding:2.6vh}
+body.hdui .tb.rw.on{background-color:rgba(255,159,178,.85)}
