@@ -10,7 +10,7 @@ export const OUTFITS = [
   { id: 'pirate', price: 280, ko: '해적 선장', en: 'Pirate Captain', scarf: '#2b2b38', scarf2: '#15151d', hat: 'patch' },
   { id: 'shades', price: 360, ko: '멋쟁이 선글라스', en: 'Cool Shades', scarf: '#7d5bd6', scarf2: '#4a3296', hat: 'shades' },
   { id: 'king', price: 500, ko: '이불 나라 임금님', en: 'Blanket King', scarf: '#b58cf0', scarf2: '#8c5fd0', hat: 'crown' },
-  { id: 'gold', price: 0, secret: true, ko: '황금 꾸꾸', en: 'Golden Kkukku', scarf: '#ffd75e', scarf2: '#e0a030', hat: 'crown', gold: true },
+  { id: 'gold', price: 0, secret: true, ko: '황금 꾸꾸', en: 'Golden GGUGGGU', scarf: '#ffd75e', scarf2: '#e0a030', hat: 'crown', gold: true },
 ];
 
 const C = { fur: '#83705f', fur2: '#6b5a4c', dark: '#40342d', light: '#a8927c', white: '#fffaf3', shade: '#e2d8d2', ear: '#f0b7b4', nose: '#c9796f', iris: '#b5b552', iris2: '#8a8a35' };

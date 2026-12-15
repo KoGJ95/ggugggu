@@ -97,6 +97,7 @@ export class World {
   }
   emit(t, x, y, d) { this.ev.push({ t, x, y, ...d }); }
 
+  get ez() { return this.opt.easy ? 1.3 : 1; } // 이야기 모드: 적 공격 예고는 길게, 빠르기는 느리게
   // ───────── 타일 조회 ─────────
   tile(tx, ty) {
     if (tx < 0 || tx >= this.W) return 1;
@@ -489,8 +490,9 @@ export class World {
     }
     switch (e.k) {
       case 'cp':
-        if (!e.on && !p.dead && Math.abs(dx) < 46 && dy < 12 && dy > -250) { // 위로 뛰어넘어도 저장된다
-          for (const o of s.ents) if (o.k === 'cp') o.on = 0;
+        if (!e.on && !e.done && !p.dead && Math.abs(dx) < 46 && dy < 12 && dy > -250) { // 위로 뛰어넘어도 저장된다. 지나온(뒤쪽) 방석으로 돌아가도 저장 위치는 뒤로 가지 않는다
+          const cur = s.ents.find((o) => o.k === 'cp' && o.on); if (cur && cur.x > e.x) { e.done = 1; return; }
+          for (const o of s.ents) if (o.k === 'cp') { if (o.on) o.done = 1; o.on = 0; }
           e.on = 1; p.hp = p.max; this.emit('cp', e.x, e.y); this.cpPending = e;
         }
         return;
@@ -576,10 +578,10 @@ export class World {
       e.dir = sg;
       if (ad < 430 && Math.abs(dy) < 150 && !p.dead && this.los(e)) {
         if (e.st === 'patrol') { e.st = 'up'; e.t = 0; }
-        if (e.st === 'up' && e.t > 1.3 + e.n) { e.st = 'wind'; e.t = 0; this.emit('hiss', e.x, e.y - 40); }
+        if (e.st === 'up' && e.t > (1.3 + e.n) * this.ez) { e.st = 'wind'; e.t = 0; this.emit('hiss', e.x, e.y - 40); }
       } else if (e.st === 'up') { e.st = 'patrol'; e.t = 0; }
-      if (e.st === 'wind' && e.t > 0.5) {
-        const a = Math.atan2(p.y - 18 - (e.y - 36), dx); s.pr.push({ k: 'venom', x: e.x + sg * 16, y: e.y - 36, vx: Math.cos(a) * 290, vy: Math.sin(a) * 290, own: 0, t: 0 });
+      if (e.st === 'wind' && e.t > 0.5 * this.ez) {
+        const a = Math.atan2(p.y - 18 - (e.y - 36), dx), v = 290 / this.ez; s.pr.push({ k: 'venom', x: e.x + sg * 16, y: e.y - 36, vx: Math.cos(a) * v, vy: Math.sin(a) * v, own: 0, t: 0 });
         e.st = 'up'; e.t = 0; e.n = this.rand() * 0.6; this.emit('spit', e.x, e.y - 36);
       }
       return;
@@ -605,7 +607,7 @@ export class World {
         if (ad < d.range + 16 && Math.abs(dy) < 46 && e.cd <= 0 && !busy && see) { e.st = 'wind'; e.t = 0; tv = 0; this.emit('wind', e.x + sg * 16, e.y - 50); }
         break;
       }
-      case 'wind': e.vx = approach(e.vx, 0, 900 * DT); if (e.t > d.wind * (this.opt.easy ? 1.3 : 1)) { e.st = 'strike'; e.t = 0; e.n = 0; e.vx = e.dir * 200; this.emit('slash', e.x, e.y - 30); } break;
+      case 'wind': e.vx = approach(e.vx, 0, 900 * DT); if (e.t > d.wind * this.ez) { e.st = 'strike'; e.t = 0; e.n = 0; e.vx = e.dir * 200; this.emit('slash', e.x, e.y - 30); } break;
       case 'strike':
         tv = e.dir * 120;
         if (!e.n && dx * e.dir > -14 && dx * e.dir < d.reach && Math.abs(dy) < 40) {
@@ -636,30 +638,30 @@ export class World {
     if (e.st === 'patrol') {
       e.x = approach(e.x, e.hx + Math.sin(this.s.t * 1.3 + e.hx) * 46, 130 * DT); e.y = approach(e.y, e.hy + Math.sin(this.s.t * 2.9 + e.hx) * 10, 130 * DT); e.dir = sg;
       if (e.cd <= 0 && ad < 270 && dy > -40 && dy < 300 && !p.dead) { e.st = 'wind'; e.t = 0; this.emit('screech', e.x, e.y); }
-    } else if (e.st === 'wind') { e.y -= 22 * DT; e.dir = sg; if (e.t > 0.5) { e.st = 'dive'; e.t = 0; const a = Math.atan2(p.y - 22 - e.y, dx); e.vx = Math.cos(a) * 310; e.vy = Math.sin(a) * 310; } }
+    } else if (e.st === 'wind') { e.y -= 22 * DT; e.dir = sg; if (e.t > 0.5 * this.ez) { e.st = 'dive'; e.t = 0; const a = Math.atan2(p.y - 22 - e.y, dx), v = 310 / this.ez; e.vx = Math.cos(a) * v; e.vy = Math.sin(a) * v; } }
     else if (e.st === 'dive') {
-      e.x += e.vx * DT; e.y += e.vy * DT; if (e.t > 0.35) e.vy -= 620 * DT;
+      e.x += e.vx * DT; e.y += e.vy * DT; if (e.t > 0.35 * this.ez) e.vy -= 620 / this.ez * DT;
       if (ad < 28 && Math.abs(p.y - 18 - e.y) < 30) { const r = this.hitPlayer(e, 1); if (r === 'parry') { this.hitEnemy(e, 1, true); return; } }
-      if (e.t > 1.1 || this.solidPx(e.x, e.y)) { e.st = 'patrol'; e.cd = 1.3; e.t = 0; }
+      if (e.t > 1.1 * this.ez || this.solidPx(e.x, e.y)) { e.st = 'patrol'; e.cd = 1.3 * this.ez; e.t = 0; }
     }
   }
   stepBrute(e, dx, dy, ad, sg, see) {
     const s = this.s, rage = e.hp <= 6;
     switch (e.st) {
       case 'patrol': if (see || (ad < 460 && Math.abs(dy) < 60)) { e.st = 'alert'; e.t = 0; e.dir = sg; this.emit('roar', e.x, e.y - 70); } return 0;
-      case 'alert': if (e.t > 0.9) { e.st = 'chase'; e.t = 0; e.cd = 0.3; } return 0;
+      case 'alert': if (e.t > 0.9 * this.ez) { e.st = 'chase'; e.t = 0; e.cd = 0.3; } return 0;
       case 'chase':
         e.dir = sg;
         if (e.cd <= 0) { e.n++; e.t = 0; if (ad > 170 ? e.n % 3 !== 0 : e.n % 3 === 2) { e.st = 'cwind'; this.emit('roar', e.x, e.y - 70); } else { e.st = 'wind'; this.emit('wind', e.x, e.y - 80); } return 0; }
-        return ad > 90 ? sg * (rage ? 110 : 80) : 0;
-      case 'wind': if (e.t > (rage ? 0.6 : 0.78)) {
+        return ad > 90 ? sg * (rage ? 110 : 80) / this.ez : 0;
+      case 'wind': if (e.t > (rage ? 0.6 : 0.78) * this.ez) {
         e.st = 'rec'; e.t = 0; this.emit('slam', e.x + e.dir * 50, e.y);
-        for (const q of [-1, 1]) s.pr.push({ k: 'wave', x: e.x + e.dir * 40 + q * 20, y: e.y, vx: q * 290, vy: 0, own: 0, t: 0 });
+        for (const q of [-1, 1]) s.pr.push({ k: 'wave', x: e.x + e.dir * 40 + q * 20, y: e.y, vx: q * 290 / this.ez, vy: 0, own: 0, t: 0 });
         if (dx * e.dir > -20 && dx * e.dir < 96 && Math.abs(dy) < 50) this.hitPlayer(e, 1, false);
       } return 0;
-      case 'cwind': e.dir = e.t < 0.45 ? sg : e.dir; if (e.t > 0.7) { e.st = 'charge'; e.t = 0; } return 0;
-      case 'charge': if (ad < 42 && Math.abs(dy) < 50) this.hitPlayer(e, 1, false); if (e.t > 2) { e.st = 'rec'; e.t = 0; } e.vx = e.dir * (rage ? 470 : 400); return e.vx;
-      case 'rec': if (e.t > 0.8) { e.st = 'chase'; e.cd = rage ? 0.4 : 0.8; } return 0;
+      case 'cwind': e.dir = e.t < 0.45 * this.ez ? sg : e.dir; if (e.t > 0.7 * this.ez) { e.st = 'charge'; e.t = 0; } return 0;
+      case 'charge': if (ad < 42 && Math.abs(dy) < 50) this.hitPlayer(e, 1, false); if (e.t > 2) { e.st = 'rec'; e.t = 0; } e.vx = e.dir * (rage ? 470 : 400) / this.ez; return e.vx;
+      case 'rec': if (e.t > 0.8 * this.ez) { e.st = 'chase'; e.cd = (rage ? 0.4 : 0.8) * this.ez; } return 0;
       case 'stun': if (e.t > 1.9) { e.st = 'chase'; e.cd = 0.5; e.t = 0; } return 0;
     }
     return 0;
@@ -682,22 +684,22 @@ export class World {
           e.y = e.hy + 20; e.dir = p.x >= e.x ? 1 : -1; e.combo = phase === 3 ? 3 : phase === 2 ? 2 : 1;
           this.emit('tele', e.x, e.y - 36);
         }
-        if (e.t > 0.75) { e.mv = 0; e.t = 0; e.st = e.nx === 'slash' ? 'swind' : e.nx; e.c = 0; if (e.nx === 'slash') this.emit('wind', e.x, e.y - 70); }
+        if (e.t > 0.75 * this.ez) { e.mv = 0; e.t = 0; e.st = e.nx === 'slash' ? 'swind' : e.nx; e.c = 0; if (e.nx === 'slash') this.emit('wind', e.x, e.y - 70); }
         break;
-      case 'orbs': e.dir = sg; if (e.t > 0.45 + e.c * (phase === 3 ? 0.4 : 0.55)) {
-        if (e.c < 2 + phase) { e.c++; const a = Math.atan2(p.y - 20 - (e.y - 50), dx); s.pr.push({ k: 'orb', x: e.x + sg * 24, y: e.y - 50, vx: Math.cos(a) * 270, vy: Math.sin(a) * 270, own: 0, t: 0 }); this.emit('orb', e.x, e.y - 50); }
-        else if (e.t > 0.9 + e.c * 0.55) { e.st = 'idle'; e.t = 0; }
+      case 'orbs': e.dir = sg; if (e.t > (0.45 + e.c * (phase === 3 ? 0.4 : 0.55)) * this.ez) {
+        if (e.c < 2 + phase) { e.c++; const a = Math.atan2(p.y - 20 - (e.y - 50), dx); s.pr.push({ k: 'orb', x: e.x + sg * 24, y: e.y - 50, vx: Math.cos(a) * 270 / this.ez, vy: Math.sin(a) * 270 / this.ez, own: 0, t: 0 }); this.emit('orb', e.x, e.y - 50); }
+        else if (e.t > (0.9 + e.c * 0.55) * this.ez) { e.st = 'idle'; e.t = 0; }
       } break;
-      case 'pillars': if (!e.c) { e.c = 1; const n = phase === 3 ? 6 : 5; for (let i = 0; i < n; i++) s.pr.push({ k: 'pillar', x: i === 0 ? p.x : ax0 + 40 + this.rand() * (ax1 - ax0 - 80), y: e.y, vx: 0, vy: 0, own: 0, t: -i * 0.14 }); this.emit('rumble', e.x, e.y); } if (e.t > 1.9) { e.st = 'idle'; e.t = 0; } break;
+      case 'pillars': if (!e.c) { e.c = 1; const n = phase === 3 ? 6 : 5; for (let i = 0; i < n; i++) s.pr.push({ k: 'pillar', x: i === 0 ? p.x : ax0 + 40 + this.rand() * (ax1 - ax0 - 80), y: e.y, vx: 0, vy: 0, own: 0, t: -i * 0.14 }); this.emit('rumble', e.x, e.y); } if (e.t > 1.9 * this.ez) { e.st = 'idle'; e.t = 0; } break;
       case 'summon': if (!e.c) { e.c = 1; for (const q of [-90, 90]) s.ents.push({ k: 'bat', x: clamp(e.x + q, ax0, ax1), y: e.y - 150, hx: clamp(e.x + q, ax0 + 60, ax1 - 60), hy: e.y - 170, vx: 0, vy: 0, dir: 1, hp: 1, st: 'patrol', t: 0, cd: 0.8, n: 0, gone: 0, hit: 0 }); this.emit('tele', e.x, e.y - 150); } if (e.t > 1) { e.st = 'idle'; e.t = 0; } break;
-      case 'swind': if (e.t > (e.combo < (phase === 3 ? 3 : phase === 2 ? 2 : 1) ? 0.36 : phase === 3 ? 0.46 : 0.56) * (this.opt.easy ? 1.3 : 1)) { e.st = 'strike'; e.t = 0; e.c = 0; this.emit('slash', e.x, e.y - 36); } break;
+      case 'swind': if (e.t > (e.combo < (phase === 3 ? 3 : phase === 2 ? 2 : 1) ? 0.36 : phase === 3 ? 0.46 : 0.56) * this.ez) { e.st = 'strike'; e.t = 0; e.c = 0; this.emit('slash', e.x, e.y - 36); } break;
       case 'strike':
         this.moveX(e, 17, 60, e.dir * 330 * DT);
-        if (!e.c && dx * e.dir > -20 && dx * e.dir < 84 && Math.abs(dy) < 56) { const r = this.hitPlayer(e, 1); if (r !== 'miss') e.c = 1; if (r === 'parry') { e.combo--; e.pc = (e.pc || 0) + 1; if (e.combo <= 0 || phase < 3) { e.st = 'stun'; e.t = 0; e.n2 = -99; return; } } }
+        if (!e.c && dx * e.dir > -20 && dx * e.dir < 84 && Math.abs(dy) < 56) { const r = this.hitPlayer(e, 1); if (r !== 'miss') e.c = 1; if (r === 'parry') { e.combo--; e.pc = (e.pc || 0) + 1; if (e.combo <= 0 || phase < 3 || this.opt.easy) { e.st = 'stun'; e.t = 0; e.n2 = -99; return; } } }
         if (e.t > 0.15) { if (--e.combo > 0) { e.st = 'swind'; e.t = 0; e.dir = sg; this.emit('wind', e.x, e.y - 70); } else { e.st = 'idle'; e.t = 0; } }
         break;
       case 'stun': if (e.t > 1.7) { e.n2 = 0; this.bossTele(e); } break;
-      case 'idle': e.dir = sg; if (e.t > (phase === 3 ? 0.7 : 1.1)) this.bossTele(e); break;
+      case 'idle': e.dir = sg; if (e.t > (phase === 3 ? 0.7 : 1.1) * this.ez) this.bossTele(e); break;
     }
     e.x = clamp(e.x, ax0 + 20, ax1 - 20);
   }
@@ -707,7 +709,7 @@ export class World {
     if (!s.pr.length) return;
     for (const q of s.pr) {
       const was = q.t;
-      q.t += DT;
+      q.t += q.k === 'pillar' ? DT / this.ez : DT;
       if (q.k === 'pillar') {
         if (was < 0.75 && q.t >= 0.75) this.emit('pillar', q.x, q.y);
         if (q.t > 0.75 && q.t < 1.1 && Math.abs(p.x - q.x) < 34 && p.y > q.y - 190) this.hitPlayer(q, 1, false);

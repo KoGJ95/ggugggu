@@ -30,7 +30,7 @@ const PERKS = [
   { n: 4, id: 'zoom', ko: '우다다 본능', en: 'The Zoomies', dko: '대시를 두 배 빨리 다시 쓴다', den: 'Dash recharges twice as fast' },
   { n: 6, id: 'claw', ko: '매서운 냥펀치', en: 'Mighty Claw', dko: '3연타 마지막 공격 피해 +1', den: 'Combo finisher damage +1' },
   { n: 8, id: 'ten', ko: '비밀의 열 번째 목숨', en: 'The Secret Tenth Life', dko: '목숨이 10개가 된다', den: 'You have 10 lives' },
-  { n: 10, id: 'photo', ko: '황금 꾸꾸', en: 'Golden Kkukku', dko: '황금 의상 + 엔딩에 숨겨진 사진', den: 'Golden outfit + a hidden photo in the ending' },
+  { n: 10, id: 'photo', ko: '황금 꾸꾸', en: 'Golden GGUGGGU', dko: '황금 의상 + 엔딩에 숨겨진 사진', den: 'Golden outfit + a hidden photo in the ending' },
 ];
 const GOLD_MAX = LEVELS.reduce((a, l) => a + [...l.map.join('')].filter((c) => c === 'G').length, 0);
 for (const c in save.gold) if (!save.goldIds[c]) save.goldIds[c] = Array.from({ length: save.gold[c] }, (_, i) => i); // 예전 저장 이어받기
@@ -39,7 +39,7 @@ const maxLives = () => (perk('ten') ? LIVES + 1 : LIVES);
 const L = (ko, en) => (save.set.lang === 'ko' ? ko : en);
 
 const view = new View($('#game'));
-let mode = 'title', w = null, ci = 0, lives = LIVES, used = 0, isRun = false, acc = 0, freeze = 0, slow = 0, last = 0, screen = null, backTo = 'title', device = 'key', rw = null, hintOn = null, chTime = 0, prev = { x: 0, y: 0, t: 0 };
+let mode = 'title', w = null, ci = 0, lives = LIVES, used = 0, isRun = false, acc = 0, freeze = 0, slow = 0, last = 0, screen = null, backTo = 'title', device = window.matchMedia?.('(pointer:coarse)').matches ? 'touch' : 'key', rw = null, hintOn = null, chTime = 0, prev = { x: 0, y: 0, t: 0 };
 
 // ───────── 입력 ─────────
 const KEYS = { ArrowLeft: 'l', KeyA: 'l', ArrowRight: 'r', KeyD: 'r', ArrowUp: 'u', KeyW: 'u', ArrowDown: 'd', KeyS: 'd', Space: 'jump', KeyZ: 'jump', KeyX: 'atk', KeyJ: 'atk', KeyC: 'parry', KeyK: 'parry', KeyV: 'dash', KeyL: 'dash', ShiftLeft: 'walk', ShiftRight: 'walk', KeyR: 'rewind' };
@@ -73,9 +73,9 @@ vv?.addEventListener('resize', () => { clearTimeout(vvT); vvT = setTimeout(unzoo
 function setDevice(d) { if (device === d) return; device = d; hintOn = null; $('#touch').hidden = !(d === 'touch' && mode === 'play' && !screen); keysPanel(); }
 { // 터치: 왼쪽은 조이스틱(살짝 밀면 살금살금), 오른쪽은 버튼
   const st = $('#stick'), k = st.firstElementChild; let id = null;
-  const mv = (e) => { const r = k.getBoundingClientRect(), R = r.width / 2, dx = (e.clientX - r.left - R) / R, dy = (e.clientY - r.top - R) / R, m = Math.hypot(dx, dy), c = Math.min(1, 1 / (m || 1)), x = dx * c, y = dy * c; k.style.setProperty('--x', 50 + x * 32 + '%'); k.style.setProperty('--y', 50 + y * 32 + '%'); const was = tch.d; tch.l = x < -0.22; tch.r = x > 0.22; tch.u = y < -0.55; tch.d = y > 0.6; tch.walk = Math.abs(x) < 0.55; if (tch.d && !was) press('d'); };
+  const mv = (e) => { const r = k.getBoundingClientRect(), R = r.width / 2, dx = (e.clientX - r.left - R) / R, dy = (e.clientY - r.top - R) / R, m = Math.hypot(dx, dy), c = Math.min(1, 1 / (m || 1)), x = dx * c, y = dy * c; k.style.setProperty('--x', 50 + x * 32 + '%'); k.style.setProperty('--y', 50 + y * 32 + '%'); const was = tch.d; tch.l = x < -0.18; tch.r = x > 0.18; tch.u = y < -0.55; tch.d = y > 0.6; tch.walk = m < 0.62; /* 대각선이어도 끝까지 밀면 달리기, 중심 가까이 살짝 밀면 살금살금 */ if (tch.d && !was) press('d'); };
   const up = (e) => { if (e.pointerId !== id) return; id = null; tch.l = tch.r = tch.u = tch.d = tch.walk = false; k.style.setProperty('--x', '50%'); k.style.setProperty('--y', '50%'); };
-  st.addEventListener('pointerdown', (e) => { id = e.pointerId; st.setPointerCapture(id); mv(e); }); st.addEventListener('pointermove', (e) => { if (e.pointerId === id) mv(e); }); st.addEventListener('pointerup', up); st.addEventListener('pointercancel', up);
+  st.addEventListener('pointerdown', (e) => { if (id !== null) return; id = e.pointerId; st.setPointerCapture(id); mv(e); }); st.addEventListener('lostpointercapture', up); st.addEventListener('pointermove', (e) => { if (e.pointerId === id) mv(e); }); st.addEventListener('pointerup', up); st.addEventListener('pointercancel', up);
   for (const b of $$('.tb')) { const n = b.dataset.b, off = () => { tch[n] = false; b.classList.remove('on'); }; b.addEventListener('pointerdown', (e) => { e.preventDefault(); b.setPointerCapture(e.pointerId); b.classList.add('on'); if (n === 'pause') { off(); return pause(); } tch[n] = true; press(n); if (n === 'rewind') startRewind(); }); b.addEventListener('pointerup', off); b.addEventListener('pointercancel', off); }
 }
 function pollPad() {
@@ -114,9 +114,10 @@ function pause() { if (mode === 'play' && !screen && w && !w.s.win) { mode = 'pa
 function resume() { mode = 'play'; duck(false); show(null); last = performance.now(); }
 
 // ───────── 글자 ─────────
+let lanUrl = ''; function lanText() { const f = $('#lan'); f.textContent = ''; if (!lanUrl) return; const b = document.createElement('b'); b.textContent = lanUrl; f.append(L('폰이나 태블릿으로도 즐기세요: ', 'Play on your phone too: '), b); }
 function applyLang() {
-  document.documentElement.lang = save.set.lang; document.title = L('꾸꾸의 모험', "Kkukku's Adventure");
-  for (const e of $$('[data-ko]')) e.textContent = (e.dataset[save.set.lang] || '').replace('|', '\n'); keysPanel(); refreshTitle(); refreshSettings(); hintOn = null;
+  document.documentElement.lang = save.set.lang; document.title = L('꾸꾸의 모험', "GGUGGGU's Adventure");
+  for (const e of $$('[data-ko]')) e.textContent = (e.dataset[save.set.lang] || '').replace('|', '\n'); keysPanel(); refreshTitle(); refreshSettings(); lanText(); hintOn = null;
 }
 const LABEL = { key: { move: '← →', jump: 'Space', up: '↑', down: '↓', atk: 'X', parry: 'C', dash: 'V', walk: 'Shift', rewind: 'R' }, pad: { move: 'L스틱', jump: 'A', up: '↑', down: '↓', atk: 'X', parry: 'B', dash: 'Y', walk: 'LT', rewind: 'RT' } };
 const label = (k) => (device === 'touch' ? { move: L('스틱', 'Stick'), jump: L('점프', 'Jump'), up: L('스틱 ↑', 'Stick ↑'), down: L('스틱 ↓', 'Stick ↓'), atk: L('냥펀치', 'Claw'), parry: L('막기', 'Guard'), dash: L('대시', 'Dash'), walk: L('스틱 살짝', 'Nudge stick'), rewind: '↺' }[k] : LABEL[device][k]);
@@ -157,9 +158,9 @@ $('#bCont').onclick = () => { sfx('ok'); isRun = true; const c = save.run.cp; st
 $('#pGo').onclick = resume; $('#pOut').onclick = toTitle; $('#pCp').onclick = () => { resume(); spend(); respawn(); };
 
 // ───────── 이야기 ─────────
-const INTRO = [['bed', '햇살 좋은 오후, 꾸꾸와 집사는\n폭신한 꽃무늬 이불 위에서 스르르 낮잠에 들었다.', 'On a sunny afternoon, Kkukku and the butler\ndrifted into a nap on their fluffy flower blanket.'], ['grab', '그런데 꿈나라에서 쥐마왕 찍자르가 집사를 낚아챘다!\n“찍찍찍! 이 집사는 오늘부터 내 치즈 시종이다!”', 'But in dreamland, the Rat King snatched the butler!\n"Squeak squeak! This butler shall serve MY cheese!"'], ['leap', '알람이 울리면 꿈이 끝나 버린다. 남은 시간은 삼십 분.\n하지만 꿈속에서도 고양이 목숨은 아홉 개!', 'The dream ends when the alarm rings, in thirty minutes.\nBut a cat has nine lives, even in dreams!']];
-const MIRROR = [['mirror', '거울 연못 끝에서 그림자가 멈춰 섰다.\n그림자는 적이 아니었다. 겁이 나서 꾸꾸가 두고 온 용기였다.', 'At the edge of the mirror pond, the shadow stopped.\nIt was never an enemy. It was the courage Kkukku had left behind.'], ['mirror', '둘이 하나가 되자 발끝에 몽실몽실 구름이 피어났다.\n새 능력: 구름 도약 (공중에서 한 번 더 점프)', 'As they became one, little clouds puffed up under their paws.\nNew power: Cloud Leap (jump again in mid-air)']];
-const OUTRO = [['dawn', '찍자르가 펑 하고 사라지고, 꿈나라가 반짝이며 흩어졌다.\n“꾸꾸야, 네가 나를 구하러 와 준 거야?”', 'The Rat King went poof, and dreamland scattered into sparkles.\n"Kkukku... you came all this way for me?"'], ['bed', '따르릉! 눈을 떠 보니 아직 햇살 좋은 오후.\n꾸꾸는 집사 옆에서 세상에서 가장 큰 골골송을 불렀다.', "Riiing! They woke to the same sunny afternoon.\nKkukku curled up by the butler and purred the world's loudest purr."]];
+const INTRO = [['bed', '햇살 좋은 오후, 꾸꾸와 집사는\n폭신한 꽃무늬 이불 위에서 스르르 낮잠에 들었다.', 'On a sunny afternoon, GGUGGGU and the butler\ndrifted into a nap on their fluffy flower blanket.'], ['grab', '그런데 꿈나라에서 쥐마왕 찍자르가 집사를 낚아챘다!\n“찍찍찍! 이 집사는 오늘부터 내 치즈 시종이다!”', 'But in dreamland, the Rat King snatched the butler!\n"Squeak squeak! This butler shall serve MY cheese!"'], ['leap', '알람이 울리면 꿈이 끝나 버린다. 남은 시간은 삼십 분.\n하지만 꿈속에서도 고양이 목숨은 아홉 개!', 'The dream ends when the alarm rings, in thirty minutes.\nBut a cat has nine lives, even in dreams!']];
+const MIRROR = [['mirror', '거울 연못 끝에서 그림자가 멈춰 섰다.\n그림자는 적이 아니었다. 겁이 나서 꾸꾸가 두고 온 용기였다.', 'At the edge of the mirror pond, the shadow stopped.\nIt was never an enemy. It was the courage GGUGGGU had left behind.'], ['mirror', '둘이 하나가 되자 발끝에 몽실몽실 구름이 피어났다.\n새 능력: 구름 도약 (공중에서 한 번 더 점프)', 'As they became one, little clouds puffed up under their paws.\nNew power: Cloud Leap (jump again in mid-air)']];
+const OUTRO = [['dawn', '찍자르가 펑 하고 사라지고, 꿈나라가 반짝이며 흩어졌다.\n“꾸꾸야, 네가 나를 구하러 와 준 거야?”', 'The Rat King went poof, and dreamland scattered into sparkles.\n"GGUGGGU... you came all this way for me?"'], ['bed', '따르릉! 눈을 떠 보니 아직 햇살 좋은 오후.\n꾸꾸는 집사 옆에서 세상에서 가장 큰 골골송을 불렀다.', "Riiing! They woke to the same sunny afternoon.\nGGUGGGU curled up by the butler and purred the world's loudest purr."]];
 let st = null;
 function story(list, done) { mode = 'story'; w = null; $('#hud').hidden = true; setHint(null); st = { list, i: 0, t: 0, done }; view.parts = []; show('story'); storyText(); if (list === INTRO) music('title'); }
 function storyText() { const p = $('#stText'); p.textContent = L(st.list[st.i][1], st.list[st.i][2]); p.style.animation = 'none'; void p.offsetWidth; p.style.animation = 'up .6s'; sfx(st.list[st.i][0] === 'grab' ? 'boss' : 'page'); if (st.list[st.i][0] === 'bed') purr(2); }
@@ -188,7 +189,8 @@ function onDead() {
 }
 function deadRewind() { if (mode !== 'dead' || $('#dRw').hidden) return; const keep = hold.rewind; show(null); hold.rewind = keep; mode = 'play'; startRewind(true); }
 $('#dRw').onclick = deadRewind;
-function startRewind(dead) { if (mode !== 'play' || rw || !w || w.s.win || (screen && !dead)) return; if ((w.s.p.dead && !dead) || w.hist.length < 10 || (!save.set.easy && lives <= 1)) { sfx('no'); return; } rw = { n: 0, snd: 0 }; spend(); sfx('rewind'); duck(true); hud(true); }
+{ const b = $('#dRw'), off = () => { tch.rewind = false; }; b.addEventListener('pointerdown', (e) => { if (e.pointerType === 'mouse') return; e.preventDefault(); tch.rewind = true; deadRewind(); }); b.addEventListener('pointerup', off); b.addEventListener('pointercancel', off); b.addEventListener('lostpointercapture', off); }
+function startRewind(dead) { if (mode !== 'play' || rw || !w || w.s.win || (screen && !dead)) return; if ((w.s.p.dead && !dead) || w.hist.length < 10 || (!save.set.easy && lives <= 1)) { sfx('no'); if (!save.set.easy && lives <= 1 && !w.s.p.dead) toast(L('마지막 목숨이에요! 되감기는 목숨이 2개 이상일 때만 써요', 'Last life! Rewind needs at least 2 lives')); return; } rw = { n: 0, snd: 0 }; spend(); saveRunCp(); sfx('rewind'); duck(true); hud(true); }
 function stepRewind(dt) {
   rw.n += dt * 60; rw.snd -= dt; if (rw.snd <= 0) { sfx('rewind'); rw.snd = 0.45; } let k = Math.floor(rw.n); rw.n -= k; rw.total = (rw.total || 0) + k; let s = null; while (k-- > 0 && w.hist.length > 1) s = w.hist.pop(); if (s) w.load(s);
   prev = { x: w.s.p.x, y: w.s.p.y, t: w.s.t }; if ((rw.total > 55 && !isDown('rewind')) || w.hist.length <= 1) { rw = null; w.s.p.inv = Math.max(w.s.p.inv, 1); slow = 0.5; duck(false); clearEdges(); }
@@ -263,7 +265,7 @@ let rt = 0; addEventListener('resize', () => { cancelAnimationFrame(rt); rt = re
 
 // ───────── 시작 ─────────
 setVolume({ music: save.set.music, sfx: save.set.sfx }); view.outfit = OUTFITS.find((o) => o.id === save.outfit) || OUTFITS[0]; view.setTheme('hills'); applyLang(); toTitle();
-if (!STATIC) fetch('api/info').then((r) => r.json()).then((j) => { const f = $('#lan'), b = document.createElement('b'); b.textContent = j.url; f.append(L('폰이나 태블릿으로도 즐기세요: ', 'Play on your phone too: '), b); }).catch(() => {});
-if (new URLSearchParams(location.search).has('qa')) window.__kk = { get w() { return w; }, get mode() { return mode; }, get save() { return save; }, get lives() { return lives; }, view, start: (i, run) => { isRun = !!run; if (run) save.run = { ch: i + 1, time: 0, limit: LIMIT }; startChapter(i); }, story: (k) => story({ INTRO, MIRROR, OUTRO }[k], toTitle), ending, set chTime(v) { chTime = v; }, setRunTime: (v) => { save.run.time = v; } };
+if (!STATIC) fetch('api/info').then((r) => r.json()).then((j) => { lanUrl = j.url; lanText(); }).catch(() => {});
+if (new URLSearchParams(location.search).has('qa')) window.__kk = { get w() { return w; }, get mode() { return mode; }, get save() { return save; }, get lives() { return lives; }, view, start: (i, run) => { isRun = !!run; if (run) save.run = { ch: i + 1, time: 0, limit: LIMIT }; startChapter(i); }, story: (k) => story({ INTRO, MIRROR, OUTRO }[k], toTitle), ending, set chTime(v) { chTime = v; }, setRunTime: (v) => { save.run.time = v; }, setLives: (n) => { lives = n; } };
 requestAnimationFrame((t) => { last = t; frame(t); });
 window.__kkOk = true; // 진단 화면(index.html)에 '게임이 떴다'고 알린다
