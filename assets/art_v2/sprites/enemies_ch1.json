@@ -1,0 +1,67 @@
+{
+  "image": "enemies_ch1.png",
+  "scale": 2,
+  "facing": "right",
+  "anchor": [
+    0.5,
+    0.92
+  ],
+  "frames": {
+    "rat_patrol": {
+      "x": 0,
+      "y": 0,
+      "w": 160,
+      "h": 160
+    },
+    "rat_strike": {
+      "x": 160,
+      "y": 0,
+      "w": 160,
+      "h": 160
+    },
+    "bat_up": {
+      "x": 320,
+      "y": 0,
+      "w": 160,
+      "h": 160
+    },
+    "bat_down": {
+      "x": 480,
+      "y": 0,
+      "w": 160,
+      "h": 160
+    }
+  },
+  "enemies": {
+    "rat": {
+      "patrol": {
+        "frames": [
+          "rat_patrol"
+        ],
+        "fps": 6,
+        "loop": true
+      },
+      "strike": {
+        "frames": [
+          "rat_strike"
+        ],
+        "fps": 10,
+        "loop": false
+      }
+    },
+    "bat": {
+      "anchor": [
+        0.5,
+        0.5
+      ],
+      "patrol": {
+        "frames": [
+          "bat_up",
+          "bat_down"
+        ],
+        "fps": 8,
+        "loop": true
+      }
+    }
+  }
+}

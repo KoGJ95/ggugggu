@@ -193,7 +193,9 @@ export class View {
   enemy(e, t, i) {
     const x = this.x; let A = 1; if (e.st === 'dead') A = e.k === 'boss' ? clamp(3 - e.t, 0, 1) : clamp(1.1 - e.t, 0, 1) * 1.5; if (e.st === 'tele') A = e.t < 0.4 ? 1 - e.t / 0.4 : (e.t - 0.4) / 0.35; A = clamp(A, 0, 1); const big = e.k === 'brute' ? 130 : e.k === 'boss' ? 115 : 84, tint = e.st === 'hurt' && e.t < 0.1 ? '#ffffff' : e.st === 'stun' ? '#ffe28a' : ['wind', 'swind', 'cwind'].includes(e.st) ? '#ff5a4a' : this.th.rim;
     if (e.k !== 'bat' && e.st !== 'dead') { x.fillStyle = `rgba(90,60,110,${0.2 * A})`; x.beginPath(); x.ellipse(e.x, e.y + 1, big * 0.2, 4, 0, 0, TAU); x.fill(); }
-    this.rimmed(i, e.x, e.y, e.dir || 1, big, e.k === 'brute' ? 130 : e.k === 'boss' ? 130 : 88, 44, (c) => drawEnemy(c, e, t), tint, A);
+    const hs = hd.enemySprite(e, t); // 손그림 적 시트가 있으면 그것 (경고·기절·피격 때만 색 테두리)
+    if (hs) { if (tint === this.th.rim) { x.save(); x.translate(e.x, e.y); x.scale(e.dir || 1, 1); x.globalAlpha = A; hd.drawEnemySprite(x, e, hs, t); x.restore(); x.globalAlpha = 1; } else this.rimmed(i, e.x, e.y, e.dir || 1, hs.hw, hs.up, hs.dn, (c) => hd.drawEnemySprite(c, e, hs, t), tint, A); }
+    else this.rimmed(i, e.x, e.y, e.dir || 1, big, e.k === 'brute' ? 130 : e.k === 'boss' ? 130 : 88, 44, (c) => drawEnemy(c, e, t), tint, A);
     if (e.st === 'stun') for (let q = 0; q < 3; q++) { const a = t * 5 + q * 2.1; this.star(e.x + Math.cos(a) * 18, e.y - (e.k === 'brute' ? 96 : e.k === 'boss' ? 84 : 62) + Math.sin(a) * 5, 5, '#ffd24a'); }
     if (e.k === 'brute' && e.st !== 'patrol' && e.st !== 'dead') { x.fillStyle = 'rgba(10,5,20,.7)'; x.fillRect(e.x - 32, e.y - 116, 64, 7); x.fillStyle = '#ff5a4a'; x.fillRect(e.x - 31, e.y - 115, 62 * e.hp / 12, 5); }
   }

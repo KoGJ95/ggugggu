@@ -1,6 +1,6 @@
 // 안 B(손그림 HD 2x) 그리기: 컷신, 패럴랙스 배경, 지형 타일, 아이콘, 꾸꾸 스프라이트.
 // 모두 에셋이 있을 때만 그리고 true 를 돌려준다 → false 면 부르는 쪽이 기존 코드 그림으로 그린다.
-import { HD, frame } from './sheets.js';
+import { HD, frame, anim } from './sheets.js';
 import { Animator } from './anim.js';
 import { Squash } from './motion.js';
 import { clamp, lerp, smooth } from '../util.js';
@@ -117,4 +117,24 @@ export class CatSprite {
     }
     x.restore(); return true;
   }
+}
+
+// ───────── 적 스프라이트 (시트에 있는 종류만: 1장 rat·bat …) ─────────
+const ESC = { rat: 1, bat: 0.8 }; // 그림 크기 → 기존 적 크기에 맞춘 배율
+// 상태 → 클립 후보 (없으면 다음 후보, 마지막은 patrol)
+const ECLIP = { wind: ['wind', 'strike'], swind: ['wind', 'strike'], cwind: ['wind', 'strike'], strike: ['strike'], rec: ['rec', 'strike'], dive: ['dive', 'patrol'], hurt: ['hurt', 'patrol'], stun: ['stun', 'hurt', 'patrol'], dead: ['dead', 'hurt', 'patrol'] };
+export function enemySprite(e, t) {
+  if (!HD.enemies.has(e.k)) return null; let a = null;
+  for (const n of [...(ECLIP[e.st] || []), 'walk', 'patrol']) { a = anim(e.k + '/' + n); if (a && (n !== 'walk' || Math.abs(e.vx) > 12)) break; a = null; }
+  a ||= anim(e.k + '/patrol'); if (!a) return null; const n = a.frames.length, sp = e.st === 'dive' ? 1.8 : 1, i = a.loop ? Math.floor(t * a.fps * sp + (e.hx || 0)) % n : Math.min(n - 1, Math.floor((e.t || 0) * a.fps));
+  const f = a.frames[i], k = (ESC[e.k] || 1) / (f.sc || 2); return { f, k, up: f.py * k + 4, dn: (f.h - f.py) * k + 4, hw: (f.w / 2) * k + 4 };
+}
+// (0,0) = 적의 기준점(발 또는 몸 중심), 오른쪽을 향한 상태로 그린다 (방향 뒤집기는 부르는 쪽)
+export function drawEnemySprite(x, e, s, t) {
+  const f = s.f, mv = Math.abs(e.vx) > 12 && !['stun', 'hurt', 'dead'].includes(e.st); x.save();
+  if (e.st === 'dead') { if (e.k === 'bat') x.rotate(e.t * 8); else { x.translate(0, -8); x.rotate(-Math.min(1.5, e.t * 6)); x.translate(0, 8); } }
+  else if (e.k === 'bat') x.translate(0, Math.sin(t * 6 + (e.hx || 0)) * 2);
+  else x.translate(0, -(mv ? Math.abs(Math.sin(e.x / 15)) * 2 : Math.sin(t * 2.6 + (e.hx || 0)) * 0.7));
+  if (e.st === 'wind' || e.st === 'swind' || e.st === 'cwind') x.translate(Math.sin(t * 60) * 0.8, 0); if (e.st === 'hurt') x.rotate(-0.25);
+  x.scale(s.k, s.k); x.drawImage(f.img, f.x, f.y, f.w, f.h, -f.px, -f.py, f.w, f.h); x.restore();
 }

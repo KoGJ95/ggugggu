@@ -1,0 +1,98 @@
+{
+  "image": "kkukku.png",
+  "scale": 2,
+  "facing": "right",
+  "anchor": [
+    0.5,
+    0.92
+  ],
+  "frames": {
+    "idle_0": {
+      "x": 0,
+      "y": 0,
+      "w": 192,
+      "h": 192
+    },
+    "run_0": {
+      "x": 192,
+      "y": 0,
+      "w": 192,
+      "h": 192
+    },
+    "run_1": {
+      "x": 384,
+      "y": 0,
+      "w": 192,
+      "h": 192
+    },
+    "jump_0": {
+      "x": 576,
+      "y": 0,
+      "w": 192,
+      "h": 192
+    },
+    "cling_0": {
+      "x": 768,
+      "y": 0,
+      "w": 192,
+      "h": 192
+    },
+    "attack_0": {
+      "x": 960,
+      "y": 0,
+      "w": 192,
+      "h": 192
+    },
+    "hurt_0": {
+      "x": 1152,
+      "y": 0,
+      "w": 192,
+      "h": 192
+    }
+  },
+  "animations": {
+    "idle": {
+      "frames": [
+        "idle_0"
+      ],
+      "fps": 4,
+      "loop": true
+    },
+    "run": {
+      "frames": [
+        "run_0",
+        "run_1"
+      ],
+      "fps": 8,
+      "loop": true
+    },
+    "jump": {
+      "frames": [
+        "jump_0"
+      ],
+      "fps": 6,
+      "loop": false
+    },
+    "cling": {
+      "frames": [
+        "cling_0"
+      ],
+      "fps": 6,
+      "loop": true
+    },
+    "attack": {
+      "frames": [
+        "attack_0"
+      ],
+      "fps": 12,
+      "loop": false
+    },
+    "hurt": {
+      "frames": [
+        "hurt_0"
+      ],
+      "fps": 6,
+      "loop": false
+    }
+  }
+}

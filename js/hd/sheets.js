@@ -4,7 +4,7 @@
 const BASE = 'assets/art_v2/';
 export const REG = { frames: new Map(), anims: new Map(), ver: 0 };
 // cuts: 컷신 id → {img, kb}, bg: 테마 → [{img, f}], tiles: 테마 → {img, t}, ui: {img, f, w, h}, cat: 꾸꾸 시트 종류('full'|'starter'|null)
-export const HD = { cuts: {}, bg: {}, tiles: {}, ui: null, cat: null, ver: 0 };
+export const HD = { cuts: {}, bg: {}, tiles: {}, ui: null, cat: null, enemies: new Set(), ver: 0 };
 
 // 시트(STYLE: ART_V2_SPEC 3장 JSON) → 프레임·애니메이션. 같은 시트를 다시 넣으면 통째로 바꾼다.
 export function addSheet(prefix, img, json) {
@@ -16,6 +16,13 @@ export function addSheet(prefix, img, json) {
     if (fr.length) REG.anims.set(p + n, { name: n, frames: fr, fps: a.fps || 8, loop: a.loop !== false, events: a.events || {}, by: a.by, stride: a.stride, next: a.next });
   }
   REG.ver++;
+}
+// 적 시트(스펙 2장): { frames, anchor, enemies: { rat: { anchor?, patrol: {frames,fps,loop}, strike: {...} }, ... } } → 적 종류별 시트
+export function addEnemySheet(img, json) {
+  for (const [k, e] of Object.entries(json.enemies || {})) {
+    const A = {}; for (const [n, a] of Object.entries(e)) if (a && Array.isArray(a.frames)) A[n] = a;
+    addSheet(k, img, { frames: json.frames, animations: A, anchor: e.anchor || json.anchor, scale: json.scale }); HD.enemies.add(k);
+  }
 }
 export const anim = (n) => REG.anims.get(n);
 export const frame = (n) => REG.frames.get(n);
@@ -48,6 +55,7 @@ async function load() {
   // 꾸꾸: 풀시트가 오면 스타터를 대신한다
   const kind = has.has('sprites/kkukku.json') ? 'full' : has.has('sprites/kkukku_starter.json') ? 'starter' : null, cj = kind && (kind === 'full' ? 'sprites/kkukku.json' : 'sprites/kkukku_starter.json');
   if (kind && (HD.cat !== kind || HD.catV !== vu(cj))) jobs.push(getJm(cj).then(async (j) => { const img = j && (await first('sprites/' + j.image)); if (!img) return; tuneCat(j); addSheet('kkukku', img, j); HD.cat = kind; HD.catV = vu(cj); }));
+  for (const f of has) if (/^sprites\/enemies_[a-z0-9]+\.json$/.test(f)) { const k = vu(f); if (HD.enemyV?.[f] === k) continue; jobs.push(getJm(f).then(async (j) => { const img = j && (await first('sprites/' + j.image)); if (img) { addEnemySheet(img, j); (HD.enemyV ||= {})[f] = k; } })); }
   await Promise.allSettled(jobs); HD.ver++;
 }
 // 달리기는 이동 거리로 프레임을 넘겨 발이 미끄러지지 않게 한다
