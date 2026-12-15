@@ -62,5 +62,14 @@
         }
       ]
     }
+  },
+  "titleHero": {
+    "ready": true,
+    "webp": "backgrounds/title_hero.webp",
+    "jpg": "backgrounds/title_hero.jpg",
+    "resolution": [
+      1280,
+      720
+    ]
   }
 }

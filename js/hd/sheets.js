@@ -46,6 +46,7 @@ async function load() {
   if (has.has('cutscenes/manifest.json')) jobs.push(getJm('cutscenes/manifest.json').then((m) => Promise.all(Object.entries(m?.scenes || {}).map(async ([id, s]) => {
     if (!s.ready) { delete HD.cuts[id]; return; } const img = await first(s.webp, s.jpg); if (img) HD.cuts[id] = { img, kb: s.kenBurns || { scaleFrom: 1, scaleTo: 1.04, dx: 0, dy: -8 } };
   }))));
+  if (has.has('backgrounds/manifest.json')) jobs.push(getJm('backgrounds/manifest.json').then(async (m) => { const h = m?.titleHero; if (h?.ready) { const img = await first(h.webp, h.jpg); if (img) HD.hero = img; } else delete HD.hero; })); // 타이틀 배경
   if (has.has('backgrounds/manifest.json')) jobs.push(getJm('backgrounds/manifest.json').then((m) => Promise.all(Object.entries(m?.chapters || {}).map(async ([k, c]) => {
     const th = k.split('_')[1]; if (!c.ready || !th) return; const L = await Promise.all((c.layers || []).map(async (l) => ({ img: await first(l.file, l.file?.replace(/\.webp$/, '.png')), f: l.parallax ?? 0.2 })));
     if (L.length && L.every((l) => l.img)) { L.seamless = c.seamlessX !== false; HD.bg[th] = L; }

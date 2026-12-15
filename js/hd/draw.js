@@ -157,3 +157,10 @@ export function drawEnemySprite(x, e, s, t) {
   if (e.st === 'wind' || e.st === 'swind' || e.st === 'cwind') x.translate(Math.sin(t * 60) * 0.8, 0); if (e.st === 'hurt') x.rotate(-0.25);
   x.scale(s.k, s.k); x.drawImage(f.img, f.x, f.y, f.w, f.h, -f.px, -f.py, f.w, f.h); x.restore();
 }
+
+// ───────── 타이틀 배경 (1280×720 한 장, 화면을 덮고 아주 느리게 숨쉬듯 확대) ─────────
+// 세로로 넘치면 아래(풀밭·꾸꾸 자리)를 남기고 위 하늘을 자른다 — 로고는 하늘 위에, 꾸꾸는 오른쪽 아래 풀밭에
+export function titleHero(x, W, H, t) {
+  const im = HD.hero; if (!im) return false; const z = 1.02 + Math.sin(t * 0.25) * 0.015, s = Math.max(W / im.naturalWidth, H / im.naturalHeight) * z, w = im.naturalWidth * s, h = im.naturalHeight * s;
+  x.drawImage(im, (W - w) / 2 + Math.sin(t * 0.17) * 4, (H - h) * 0.8, w, h); return true;
+}
