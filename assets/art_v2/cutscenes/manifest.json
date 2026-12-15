@@ -22,42 +22,62 @@
       }
     },
     "grab": {
-      "ready": false,
+      "ready": true,
       "webp": "cutscenes/grab.webp",
       "jpg": "cutscenes/grab.jpg",
       "usage": [
         "INTRO[1]"
       ],
-      "eta": "2026-12-16T05:40:00+09:00"
+      "kenBurns": {
+        "scaleFrom": 1.0,
+        "scaleTo": 1.05,
+        "dx": -10,
+        "dy": -6
+      }
     },
     "leap": {
-      "ready": false,
+      "ready": true,
       "webp": "cutscenes/leap.webp",
       "jpg": "cutscenes/leap.jpg",
       "usage": [
         "INTRO[2]"
       ],
-      "eta": "2026-12-16T05:40:00+09:00"
+      "kenBurns": {
+        "scaleFrom": 1.0,
+        "scaleTo": 1.06,
+        "dx": 14,
+        "dy": -8
+      }
     },
     "mirror": {
-      "ready": false,
+      "ready": true,
       "webp": "cutscenes/mirror.webp",
       "jpg": "cutscenes/mirror.jpg",
       "usage": [
         "MIRROR[0]",
         "MIRROR[1]"
       ],
-      "eta": "2026-12-16T05:40:00+09:00"
+      "kenBurns": {
+        "scaleFrom": 1.0,
+        "scaleTo": 1.04,
+        "dx": 0,
+        "dy": -4
+      }
     },
     "dawn": {
-      "ready": false,
+      "ready": true,
       "webp": "cutscenes/dawn.webp",
       "jpg": "cutscenes/dawn.jpg",
       "usage": [
         "OUTRO[0]",
         "ending_bg"
       ],
-      "eta": "2026-12-16T05:40:00+09:00"
+      "kenBurns": {
+        "scaleFrom": 1.0,
+        "scaleTo": 1.04,
+        "dx": 0,
+        "dy": -6
+      }
     }
   }
 }
