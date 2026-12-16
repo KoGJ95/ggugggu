@@ -1,0 +1,102 @@
+{
+  "image": "enemy_kettlecrab.png",
+  "scale": 2,
+  "facing": "right",
+  "anchor": [
+    0.5,
+    0.92
+  ],
+  "weakSpot": "top_lid",
+  "frames": {
+    "walk_0": {
+      "x": 0,
+      "y": 0,
+      "w": 160,
+      "h": 160
+    },
+    "walk_1": {
+      "x": 160,
+      "y": 0,
+      "w": 160,
+      "h": 160
+    },
+    "walk_2": {
+      "x": 320,
+      "y": 0,
+      "w": 160,
+      "h": 160
+    },
+    "walk_3": {
+      "x": 480,
+      "y": 0,
+      "w": 160,
+      "h": 160
+    },
+    "attack_0": {
+      "x": 640,
+      "y": 0,
+      "w": 160,
+      "h": 160
+    },
+    "attack_1": {
+      "x": 800,
+      "y": 0,
+      "w": 160,
+      "h": 160
+    },
+    "attack_2": {
+      "x": 960,
+      "y": 0,
+      "w": 160,
+      "h": 160
+    },
+    "attack_3": {
+      "x": 1120,
+      "y": 0,
+      "w": 160,
+      "h": 160
+    }
+  },
+  "animations": {
+    "walk": {
+      "frames": [
+        "walk_0",
+        "walk_1",
+        "walk_2",
+        "walk_3"
+      ],
+      "fps": 8,
+      "loop": true
+    },
+    "patrol": {
+      "frames": [
+        "walk_0",
+        "walk_1",
+        "walk_2",
+        "walk_3"
+      ],
+      "fps": 8,
+      "loop": true
+    },
+    "attack": {
+      "frames": [
+        "attack_0",
+        "attack_1",
+        "attack_2",
+        "attack_3"
+      ],
+      "fps": 10,
+      "loop": false
+    },
+    "strike": {
+      "frames": [
+        "attack_0",
+        "attack_1",
+        "attack_2",
+        "attack_3"
+      ],
+      "fps": 10,
+      "loop": false
+    }
+  }
+}

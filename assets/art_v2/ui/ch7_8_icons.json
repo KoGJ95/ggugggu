@@ -1,0 +1,19 @@
+{
+  "image": "ch7_8_icons.png",
+  "scale": 2,
+  "iconSize": 96,
+  "frames": {
+    "hammer_piece": {
+      "x": 0,
+      "y": 0,
+      "w": 96,
+      "h": 96
+    },
+    "bell_piece": {
+      "x": 96,
+      "y": 0,
+      "w": 96,
+      "h": 96
+    }
+  }
+}

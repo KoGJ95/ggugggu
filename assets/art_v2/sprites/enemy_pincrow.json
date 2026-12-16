@@ -1,0 +1,109 @@
+{
+  "image": "enemy_pincrow.png",
+  "scale": 2,
+  "facing": "right",
+  "anchor": [
+    0.5,
+    0.5
+  ],
+  "stunAnchor": [
+    0.5,
+    0.92
+  ],
+  "frames": {
+    "fly_0": {
+      "x": 0,
+      "y": 0,
+      "w": 160,
+      "h": 160
+    },
+    "fly_1": {
+      "x": 160,
+      "y": 0,
+      "w": 160,
+      "h": 160
+    },
+    "fly_2": {
+      "x": 320,
+      "y": 0,
+      "w": 160,
+      "h": 160
+    },
+    "fly_3": {
+      "x": 480,
+      "y": 0,
+      "w": 160,
+      "h": 160
+    },
+    "dive_0": {
+      "x": 640,
+      "y": 0,
+      "w": 160,
+      "h": 160
+    },
+    "dive_1": {
+      "x": 800,
+      "y": 0,
+      "w": 160,
+      "h": 160
+    },
+    "stun_0": {
+      "x": 960,
+      "y": 0,
+      "w": 160,
+      "h": 160
+    },
+    "stun_1": {
+      "x": 1120,
+      "y": 0,
+      "w": 160,
+      "h": 160
+    }
+  },
+  "animations": {
+    "fly": {
+      "frames": [
+        "fly_0",
+        "fly_1",
+        "fly_2",
+        "fly_3"
+      ],
+      "fps": 9,
+      "loop": true
+    },
+    "patrol": {
+      "frames": [
+        "fly_0",
+        "fly_1",
+        "fly_2",
+        "fly_3"
+      ],
+      "fps": 9,
+      "loop": true
+    },
+    "dive": {
+      "frames": [
+        "dive_0",
+        "dive_1"
+      ],
+      "fps": 10,
+      "loop": true
+    },
+    "attack": {
+      "frames": [
+        "dive_0",
+        "dive_1"
+      ],
+      "fps": 10,
+      "loop": true
+    },
+    "stun": {
+      "frames": [
+        "stun_0",
+        "stun_1"
+      ],
+      "fps": 6,
+      "loop": true
+    }
+  }
+}

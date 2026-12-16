@@ -1,0 +1,60 @@
+{
+  "image": "ch7_steam_column.png",
+  "scale": 2,
+  "anchor": [
+    0.5,
+    1.0
+  ],
+  "frames": {
+    "steam_0": {
+      "x": 0,
+      "y": 0,
+      "w": 96,
+      "h": 192
+    },
+    "steam_1": {
+      "x": 96,
+      "y": 0,
+      "w": 96,
+      "h": 192
+    },
+    "steam_2": {
+      "x": 192,
+      "y": 0,
+      "w": 96,
+      "h": 192
+    },
+    "steam_3": {
+      "x": 288,
+      "y": 0,
+      "w": 96,
+      "h": 192
+    }
+  },
+  "animations": {
+    "simmer": {
+      "frames": [
+        "steam_0"
+      ],
+      "fps": 4,
+      "loop": true
+    },
+    "rise": {
+      "frames": [
+        "steam_0",
+        "steam_1",
+        "steam_2"
+      ],
+      "fps": 8,
+      "loop": false
+    },
+    "active": {
+      "frames": [
+        "steam_2",
+        "steam_3"
+      ],
+      "fps": 8,
+      "loop": true
+    }
+  }
+}

@@ -4,7 +4,7 @@ import { LEVELS } from './levels.js';
 import { View } from './view.js';
 import { OUTFITS, CatRig } from './rig.js';
 import { THEMES, paintSky, paintLayers, LAYER } from './art.js';
-import { initAudio, setVolume, sfx, music, setIntense, duck, suspend, purr } from './audio.js';
+import { initAudio, setVolume, sfx, music, setIntense, duck, suspend, purr, audioState } from './audio.js';
 import { clamp, fmtTime, fmtTimeMs, lerp } from './util.js';
 import { HD, coreReady } from './hd/sheets.js';
 import { iconCss } from './hd/draw.js';
@@ -25,8 +25,8 @@ if (STATIC) { const h = document.querySelector('#ranking h2'), s = document.quer
 const DEF = { open: 1, run: null, best: {}, gold: {}, goldIds: {}, hearts: [], stamps: {}, bells: 0, owned: ['red', 'none'], outfit: 'red', name: '', done: false, set: { music: 0.7, sfx: 0.9, easy: false, shake: true, lang: (navigator.language || 'ko').startsWith('ko') ? 'ko' : 'en' } };
 let save = load(); migrate();
 function load() { try { const s = JSON.parse(localStorage.getItem(KEY)); return s ? { ...DEF, ...s, set: { ...DEF.set, ...s.set } } : JSON.parse(JSON.stringify(DEF)); } catch { return JSON.parse(JSON.stringify(DEF)); } }
-// v1 저장 이어받기: 1막을 끝냈으면(엔딩·5장 기록) 6장까지 열고, 엔딩 직전에 멈춘 모험은 6장으로 잇는다
-function migrate() { if ((save.done || save.best[5]) && save.open < ACT2 + 1) save.open = Math.min(LAST, ACT2 + 1); if (save.run && save.run.finished != null) { delete save.run.finished; save.run.ch = ACT2 + 1; save.run.cp = null; } if (!save.parts) save.parts = []; }
+// v1 저장 이어받기: 1막을 끝냈으면(엔딩·5장 기록) 6장까지 열고, 엔딩 직전에 멈춘 모험은 6장으로 잇는다. v2 1차(6장이 마지막) 저장: 6장 기록이 있으면 7장까지 연다
+function migrate() { if ((save.done || save.best[5]) && save.open < ACT2 + 1) save.open = Math.min(LAST, ACT2 + 1); if (save.best[ACT2 + 1] && save.open < ACT2 + 2) save.open = Math.min(LAST, ACT2 + 2); if (save.run && save.run.finished != null) { delete save.run.finished; save.run.ch = ACT2 + 1; save.run.cp = null; } if (!save.parts) save.parts = []; }
 function store() { try { localStorage.setItem(KEY, JSON.stringify(save)); } catch { /* 사생활 보호 모드 등 */ } }
 // 황금 츄르 간식장: 모은 개수에 따라 능력이 영구히 열린다
 const PERKS = [
@@ -138,7 +138,10 @@ function keysPanel() {
 
 // ───────── 타이틀과 메뉴 ─────────
 const bAct2 = (() => { const b = document.createElement('button'); b.id = 'bAct2'; b.className = 'big'; b.hidden = true; b.dataset.ko = '2막 시작 · 6장'; b.dataset.en = 'Start Act 2 · Ch.6'; $('#bCont').after(b); return b; })(); // 진행 중인 모험이 없는 1막 완료자용
-function refreshTitle() { const b = $('#bCont'), r = save.run; b.hidden = !r; if (r) b.textContent = L(`이어하기 · ${r.ch}장`, `Continue · Ch.${r.ch}`); bAct2.hidden = !!r || save.open < ACT2 + 1 || LAST <= ACT2; $('#bNew').classList.toggle('big', !r && bAct2.hidden); }
+// 진행 중인 모험이 없는 사람의 2막 버튼: 2막에서 아직 안 깬 첫 장(열린 장 안에서)부터, 다 깼으면 6장부터
+function act2From() { for (let n = ACT2 + 1; n <= Math.min(LAST, save.open); n++) if (!save.best[n]) return n; return ACT2 + 1; }
+function refreshTitle() { const b = $('#bCont'), r = save.run; b.hidden = !r; if (r) b.textContent = L(`이어하기 · ${r.ch}장`, `Continue · Ch.${r.ch}`); bAct2.hidden = !!r || save.open < ACT2 + 1 || LAST <= ACT2;
+  { const n = act2From(), first = n === ACT2 + 1; bAct2.dataset.ko = first ? `2막 시작 · ${n}장` : `2막 이어서 · ${n}장`; bAct2.dataset.en = first ? `Start Act 2 · Ch.${n}` : `Continue Act 2 · Ch.${n}`; bAct2.textContent = L(bAct2.dataset.ko, bAct2.dataset.en); } $('#bNew').classList.toggle('big', !r && bAct2.hidden); }
 function toTitle() { mode = 'title'; w = null; setIntense(0); duck(false); $('#hud').hidden = true; setHint(null); $('#card').hidden = true; refreshTitle(); show('title'); music('title'); view.parts = []; }
 function openPanel(id) { if (['title', 'pause'].includes(screen)) backTo = screen; ({ chapters: chapterPanel, wardrobe: wardrobePanel, ranking: () => rankPanel(1), howto: keysPanel, snacks: snackPanel, settings: refreshSettings })[id](); show(id); sfx('page'); }
 const thumbs = {};
@@ -165,7 +168,7 @@ $('#sLang').onclick = () => { save.set.lang = save.set.lang === 'ko' ? 'en' : 'k
 for (const b of $$('[data-go]')) b.onclick = () => openPanel(b.dataset.go); for (const b of $$('.back')) b.onclick = goBack;
 $('#bNew').onclick = () => { sfx('ok'); const go = () => { isRun = true; save.run = { ch: 1, time: 0, limit: LIMIT }; store(); story(INTRO, () => startChapter(0)); }; if (save.run && !$('#bNew').dataset.sure) { $('#bNew').dataset.sure = 1; $('#bNew').textContent = L('처음부터 시작할까요? 한 번 더 누르기', 'Start over? Press again'); setTimeout(() => { delete $('#bNew').dataset.sure; $('#bNew').textContent = L('새로운 모험', 'New Adventure'); }, 3000); return; } go(); };
 $('#bCont').onclick = () => { sfx('ok'); isRun = true; const c = save.run.cp, cp = c && c.ch === save.run.ch && c.v === MAPV[c.ch - 1] ? c : null; if (!cp && save.run.ch === ACT2 + 1 && !save.run.act2) return story([...EMPTY, ...OWL], () => enterChapter(ACT2)); enterChapter(save.run.ch - 1, cp); };
-bAct2.onclick = () => { sfx('ok'); isRun = true; save.run = { ch: ACT2 + 1, time: 0, limit: LIMIT2, act2: 1 }; store(); story([...EMPTY, ...OWL], () => enterChapter(ACT2)); };
+bAct2.onclick = () => { sfx('ok'); isRun = true; const n = act2From(); save.run = { ch: n, time: 0, limit: LIMIT2, act2: 1 }; store(); if (n === ACT2 + 1) story([...EMPTY, ...OWL], () => enterChapter(ACT2)); else enterChapter(n - 1); }; // 집사의 빛 40분은 여기서 한 번 (2막 안에서 장마다 다시 채우지 않음)
 $('#pGo').onclick = resume; $('#pOut').onclick = toTitle; $('#pCp').onclick = () => { resume(); spend(); respawn(); };
 
 // ───────── 이야기 ─────────
@@ -178,8 +181,15 @@ const THRONE = [["throne", "“찍! 돌아가, 고양이!\n집사는 아무한�
 const EMPTY = [["empty", "“바보야, 난 훔친 게 아니라 숨긴 거야!\n그 녀석이 벌써 데려갔잖아…”", "\"Silly cat, I was HIDING the butler!\nAnd now he's taken them...\""]];
 const OWL = [["owl", "“이제 알람은 울리지 않는다.\n이 빛이 꺼지면 집사는 영영 깨지 못하리.” 째깍, 시계가 멈췄다.", "\"No alarm shall ever ring again.\nWhen this light fades, the butler sleeps forever.\" Tick. The clock stopped."]];
 const UNDER = [["under", "“여긴 네가 잃어버린 것들의 숲이야. 나도 그중 하나고.\n빛이 꺼지기 전에 알람을 다시 울리자. 나 태워 줄 거지?”", "\"These woods are full of things you lost. Like me.\nLet's ring that alarm before the light goes out. Give me a ride?\""]];
-const TBC = [['spring', '먼지 속에서 알람의 태엽을 찾았다! (알람 조각 1/4)\n“찍! 이제 셋 남았어. 다음은 맛있는 냄새가 나는 쪽이야!”', 'You found the alarm\'s spring in the dust! (Alarm piece 1/4)\n"Squeak! Three to go. Follow that yummy smell!"'], ['tbc', '집사의 빛은 아직 꺼지지 않았다.\n7장 ‘달빛 부엌’에서 이어집니다. 조금만 기다려 주세요!', 'The butler\'s light is still glowing.\nTo be continued in Chapter 7: Moonlit Kitchen. See you soon!']]; // tbc 카드는 7장이 나오면 지운다
-const SCENE_SFX = { grab: 'boss', throne: 'boss', spring: 'gold' };
+// 장 끝 알람 조각 문구 (docs/STORY.md 2차 확정 문구). 6장 → 태엽 → 7장 → 망치 → note → 8장 → 종 → tower → 카드 → 타이틀
+const SPRING = [['spring', '먼지 속에서 알람의 태엽을 찾았다! (알람 조각 1/4)\n“찍! 이제 셋 남았어. 다음은 맛있는 냄새가 나는 쪽이야!”', 'You found the alarm\'s spring in the dust! (Alarm piece 1/4)\n"Squeak! Three to go. Follow that yummy smell!"']];
+const HAMMER = [['hammer', '냉장고 위에서 알람의 망치를 찾았다! (알람 조각 2/4)\n“찍! 이제 둘 남았어. 창밖 빨랫줄을 타면 시계탑이 보일 거야!”', 'You found the alarm\'s hammer on top of the fridge! (Alarm piece 2/4)\n"Squeak! Two to go. The clothesline outside leads to the clocktower!"']];
+const NOTE = [['note', '쪽지마다 꾸꾸가 그려져 있다. ‘다섯 시, 잊지 말기!’\n“다섯 시에 뭐가 있는데?”', 'Every note had a drawing of GGUGGGU. "5 o\'clock, don\'t forget!"\n"What happens at five?"']];
+const BELLP = [['bell', '빨랫줄 끝에 걸린 알람의 종을 찾았다! (알람 조각 3/4)\n“찍… 방금 누가 우릴 본 것 같지 않아?”', 'You found the alarm\'s bell at the end of the clothesline! (Alarm piece 3/4)\n"Squeak... Did you feel someone watching us?"']];
+const TOWER = [['tower', '집사의 빛이 점점 작아진다.\n꾸꾸는 이제 무섭지 않았다. 조금밖에.', 'The butler\'s light was growing faint.\nGGUGGGU wasn\'t scared anymore. Well, only a little.']];
+const TBC = [['tbc', '시계탑의 문이 눈앞에 있다.\n9장 ‘멈춘 시계탑’에서 이어집니다. 조금만 기다려 주세요!', 'The clocktower door stands before you.\nTo be continued in Chapter 9: The Stopped Clocktower. See you soon!']]; // tbc 카드는 9장이 나오면 지운다
+const END8 = [...BELLP, ...TOWER, ...TBC];
+const SCENE_SFX = { grab: 'boss', throne: 'boss', spring: 'gold', hammer: 'gold', bell: 'gold' };
 let st = null;
 // keep: 월드를 지우지 않고 잠깐 멈춘 채 컷신을 틀었다가 그대로 이어 간다 (보스방 입장 등)
 function story(list, done, keep) { mode = 'story'; if (!keep) w = null; $('#hud').hidden = true; setHint(null); st = { list, i: 0, t: 0, done }; if (!keep) view.parts = []; show('story'); storyText(); if (list === INTRO) music('title'); if (list === UNDER) music(song(LEVELS[ACT2])); }
@@ -213,7 +223,7 @@ function respawn() { w.load(w.cpSnap); w.hist = []; w.histOk = []; w.shadow = nu
 function clearCp() {
   const p = w.s.p; w.s.pr = [];
   for (const e of w.s.ents) if (isEnemy(e) && !e.gone && e.st !== 'dead' && e.k !== 'boss' && Math.abs(e.x - p.x) < 260 && Math.abs(e.y - p.y) < 220) {
-    if (Math.abs(e.hx - p.x) >= 260) { e.x = e.hx; e.y = e.k === 'bat' ? e.hy : e.hy + 20; } e.vx = 0; e.st = 'patrol'; e.t = 0; e.cd = Math.max(e.cd || 0, 1.5);
+    if (Math.abs(e.hx - p.x) >= 260) { e.x = e.hx; e.y = e.k === 'bat' || e.k === 'crow' ? e.hy : e.hy + 20; } e.vx = 0; e.st = 'patrol'; e.t = 0; e.cd = Math.max(e.cd || 0, 1.5);
   }
 }
 function onDead() {
@@ -266,8 +276,9 @@ function stampRow(have = [], fresh, par, bonus) { // 받은 도장은 진하게,
 }
 $('#cRe').onclick = () => { sfx('ok'); if (isRun && save.run) { save.run.ch = ci + 1; store(); } else if (runEnd != null) isRun = false; startChapter(ci); };
 let runEnd = null;
-// 다음 이야기: 2장 뒤 clue, 4장 뒤 거울, 5장 뒤 empty·owl, 마지막 장 뒤 '다음 이야기는 준비 중' (OUTRO·ending 은 10장 뒤에 쓸 예정이라 지금은 부르지 않는다)
-$('#cNext').onclick = () => { sfx('ok'); if (ci + 1 >= LAST) return story(TBC, toTitle); const go = () => { if (isRun || ci + 1 < save.open) enterChapter(ci + 1); else toTitle(); }; ({ 1: CLUE, 3: MIRROR, 4: [...EMPTY, ...OWL] })[ci] ? story({ 1: CLUE, 3: MIRROR, 4: [...EMPTY, ...OWL] }[ci], go) : go(); };
+// 다음 이야기: 2장 뒤 clue, 4장 뒤 거울, 5장 뒤 empty·owl, 6장 뒤 태엽, 7장 뒤 망치·note, 마지막 장(8장) 뒤 종·tower·'9장에서 이어집니다' (OUTRO·ending 은 10장 뒤에 쓸 예정이라 지금은 부르지 않는다)
+const AFTER = { 1: CLUE, 3: MIRROR, 4: [...EMPTY, ...OWL], 5: SPRING, 6: [...HAMMER, ...NOTE] };
+$('#cNext').onclick = () => { sfx('ok'); if (ci + 1 >= LAST) return story(END8, toTitle); const go = () => { if (isRun || ci + 1 < save.open) enterChapter(ci + 1); else toTitle(); }; AFTER[ci] ? story(AFTER[ci], go) : go(); };
 function ending() { mode = 'ending'; st = null; music('ending'); save.done = true; $('#secret').hidden = !perk('ten'); const t = isRun && save.run ? save.run.time : 0; if (isRun) save.run = null; store(); $('#endStat').textContent = t ? L(`모험을 마치는 데 ${fmtTime(t)} 걸렸습니다.`, `Your adventure took ${fmtTime(t)}.`) : ''; show('ending'); purr(3); }
 $('#eOut').onclick = toTitle; $('#tOut').onclick = toTitle; $('#tMore').onclick = () => { if (save.run.act2) purr(1.6); save.run.limit += 900; store(); resume(); };
 // 시간 종료 화면: 2막은 '집사의 빛' 문구 (1막 문구는 index.html 그대로)
@@ -276,7 +287,8 @@ function timeUp() { const a = save.run && save.run.act2 ? 2 : 0; for (const [k, 
 
 // ───────── HUD ─────────
 const HEART = '<svg viewBox="0 0 24 22"><path d="M12 21C5 15 1 11 1 6.5 1 3 3.6 1 6.4 1 8.800 1 11 2.500 12 4.600 13 2.500 15.200 1 17.600 1 20.400 1 23 3 23 6.500 23 11 19 15 12 21Z" fill="F" stroke="#2a1230" stroke-width="1.6"/><path d="M5 7q0-3 2.600-3.300" stroke="#fff" stroke-width="1.800" fill="none" stroke-linecap="round" opacity=".8"/></svg>', PAW = '<svg viewBox="0 0 24 24" fill="#f0809c"><ellipse cx="12" cy="16" rx="6" ry="5"/><ellipse cx="4.500" cy="10.500" rx="2.500" ry="3.200"/><ellipse cx="9" cy="5.800" rx="2.500" ry="3.400"/><ellipse cx="15" cy="5.800" rx="2.500" ry="3.400"/><ellipse cx="19.500" cy="10.500" rx="2.500" ry="3.200"/></svg>';
-const H = {}, PARTS = ['spring', 'p2', 'p3', 'p4'];
+const H = {}, PARTS = ['spring', 'hammer', 'bell', 'p4'];
+const PART_TOAST = { spring: ['알람 조각 ‘태엽’을 찾았다!', 'Found an alarm piece: the Spring!'], hammer: ['알람 조각 ‘망치’를 찾았다!', 'Found an alarm piece: the Hammer!'], bell: ['알람 조각 ‘종’을 찾았다!', 'Found an alarm piece: the Bell!'] };
 { const f = document.createElement('div'); f.id = 'frags'; f.hidden = true; $('#clock').after(f); }
 const setHtml = (id, k, f) => { if (H[id] !== k) { H[id] = k; $(id).innerHTML = f(); } }; // 고정된 SVG 문자열만 넣는다
 function hud(force) {
@@ -286,7 +298,7 @@ function hud(force) {
   else setHtml('#hp', `${p.hp}/${p.max}`, () => Array.from({ length: p.max }, (_, i) => (i < p.hp ? HEART.replace('"F"', '"#ff5a6e"') : HEART.replace('"F"', '"#3a2a4a"').replace('<svg', '<svg class="off"'))).join(''));
   setHtml('#lives', ez ? 'ez' : lives, () => (ez ? PAW + ' ∞' : Array.from({ length: maxLives() }, (_, i) => (i < lives ? PAW : PAW.replace('<svg', '<svg class="off"'))).join('')));
   const left = isRun && !ez && save.run ? save.run.limit - save.run.time : null, a2 = !!(isRun && save.run && save.run.act2), c = $('#clock'), tx = left !== null ? (a2 ? L('집사의 빛 ', "Butler's light ") : L('알람까지 ', 'Alarm in ')) + fmtTime(left) : fmtTime(chTime); if (c.textContent !== tx) { c.textContent = tx; c.classList.toggle('low', left !== null && left < 300); }
-  const fr = $('#frags'), fk = a2 ? 'a2' + save.parts.join() : ''; if (H['#frags'] !== fk) { H['#frags'] = fk; fr.hidden = !a2; fr.textContent = ''; for (const id of PARTS) { const i = document.createElement('i'); i.className = save.parts.includes(id) ? 'on' : ''; i.title = id; fr.append(i); } } // 알람 조각 4칸 (1차는 태엽만)
+  const fr = $('#frags'), fk = a2 ? 'a2' + save.parts.join() : ''; if (H['#frags'] !== fk) { H['#frags'] = fk; fr.hidden = !a2; fr.textContent = ''; for (const id of PARTS) { const i = document.createElement('i'); i.className = save.parts.includes(id) ? 'on' : ''; i.title = id; fr.append(i); } } // 알람 조각 4칸 (태엽·망치·종·바늘)
   const q = L('방울', 'Bells') + ` ${s.bells}` + (w.total.gold ? ` · ` + L('황금 츄르', 'Golden') + ` ${(save.goldIds[ci + 1] || []).length}/${w.total.gold}` : ''); if ($('#coins').textContent !== q) $('#coins').textContent = q;
   const b = s.bossOn && s.ents.find((e) => e.k === 'boss'); $('#boss').hidden = !b || b.gone || b.hp <= 0; $('#hint').classList.toggle('boss', !$('#boss').hidden); if (b) $('#boss i').style.width = clamp(b.hp / 42 * 100, 0, 100) + '%';
 }
@@ -296,7 +308,7 @@ function events() {
     if (e.t === 'hit') freeze = Math.max(freeze, e.big || e.crit ? 0.085 : 0.05); if (e.t === 'parry') { freeze = 0.12; slow = Math.max(slow, 0.18); } if (e.t === 'hurt') freeze = 0.07; if (e.t === 'kill') { freeze = 0.1; if (e.k === 'boss') { slow = 1.6; music(null); } else if (e.k === 'brute') slow = 0.8; }
     if (e.t === 'bell') bank(); if (e.t === 'hurt' || e.t === 'die') clean = false;
     if (e.t === 'gold') { const a = save.goldIds[ci + 1] || (save.goldIds[ci + 1] = []); if (!a.includes(e.id)) { a.push(e.id); store(); const g = golds(), got = PERKS.find((p) => p.n === g), nx = PERKS.find((p) => p.n > g); if (got) applyPerk(got); toast(got ? L(`간식장 열림! ${got.ko}: ${got.dko}`, `Unlocked! ${got.en}: ${got.den}`) + (got.ph ? L(' (간식장에서 보기)', ' (see Snacks)') : '') : L(`황금 츄르 ${g}개째! ${nx.n - g}개 더 모으면 ‘${nx.ko}’`, `Golden churu x${g}! ${nx.n - g} more for "${nx.en}"`)); } }
-    if (e.t === 'boss') { music('boss'); if (ci === 4 && !thrSeen) { thrSeen = true; throneNow = true; } } if (e.t === 'part' && !save.parts.includes(e.id)) { save.parts.push(e.id); store(); toast(L('알람 조각 ‘태엽’을 찾았다!', 'Found an alarm piece: the Spring!')); } if (e.t === 'heart' && !save.hearts.includes(ci + 1)) { save.hearts.push(ci + 1); store(); }
+    if (e.t === 'boss') { music('boss'); if (ci === 4 && !thrSeen) { thrSeen = true; throneNow = true; } } if (e.t === 'part' && !save.parts.includes(e.id)) { save.parts.push(e.id); store(); const m = PART_TOAST[e.id] || PART_TOAST.spring; toast(L(m[0], m[1])); } // 장별 조각 id, 이미 가진 조각은 다시 넣지 않는다 if (e.t === 'heart' && !save.hearts.includes(ci + 1)) { save.hearts.push(ci + 1); store(); }
   }
   w.ev.length = 0;
 }
@@ -324,7 +336,7 @@ function play(dt) {
     events(); if (throneNow) { throneNow = false; acc = 0; return story(THRONE, () => { resumeStory(); music('boss'); }, true); } if (freeze > 0) break; if (p.dead > 1 && mode === 'play') return onDead(); if (w.s.win && w.s.winT > 1 && mode === 'play') return onWin();
   }
   const p = w.s.p, h = w.hints.find((q) => p.x > q.x0 && p.x < q.x1); if (h !== hintOn) { hintOn = h; setHint(h ? L(h.ko, h.en) : null); }
-  if (!w.s.bossOn) setIntense(w.s.ents.some((e) => isEnemy(e) && !e.gone && !['patrol', 'dead', 'up', 'sleep'].includes(e.st) && Math.abs(e.x - p.x) < 420) ? 1 : 0);
+  if (!w.s.bossOn) setIntense(w.s.ents.some((e) => isEnemy(e) && !e.gone && e.st !== 'dead' && (!['patrol', 'up', 'sleep'].includes(e.st) || (e.k === 'crow' && Math.abs(e.y - p.y) < 300)) && Math.abs(e.x - p.x) < 420) ? 1 : 0); // 맴도는 집게까마귀도 급강하 거리면 전투 중
   else { const b = w.s.ents.find((e) => e.k === 'boss'); setIntense(b && !b.gone && b.hp > 0 && b.hp <= 28 ? 1 : 0); } // 보스 페이즈2(hp 28 이하)부터 음악 강화층
 }
 let slowN = 0;
@@ -340,7 +352,7 @@ let rt = 0; addEventListener('resize', () => { cancelAnimationFrame(rt); rt = re
 // ───────── 시작 ─────────
 setVolume({ music: save.set.music, sfx: save.set.sfx }); view.outfit = OUTFITS.find((o) => o.id === save.outfit) || OUTFITS[0]; view.setTheme('hills'); applyLang(); toTitle();
 if (!STATIC) fetch('api/info').then((r) => r.json()).then((j) => { lanUrl = j.url; lanText(); }).catch(() => {});
-if (new URLSearchParams(location.search).has('qa')) window.__kk = { get w() { return w; }, get mode() { return mode; }, get save() { return save; }, get lives() { return lives; }, get rw() { return rw; }, view, start: (i, run) => { isRun = !!run; if (run) save.run = { ch: i + 1, time: 0, limit: LIMIT }; startChapter(i); }, enter: (i) => { isRun = false; enterChapter(i); }, story: (k) => story({ INTRO, MIRROR, OUTRO, CLUE, THRONE, EMPTY, OWL, UNDER, TBC }[k], toTitle), get st() { return st; }, nextStory, skipStory, refreshTitle, get thrSeen() { return thrSeen; }, ending, toTitle, set chTime(v) { chTime = v; }, setRunTime: (v) => { save.run.time = v; }, setLives: (n) => { lives = n; } };
+if (new URLSearchParams(location.search).has('qa')) window.__kk = { get audio() { return audioState(); }, get w() { return w; }, get mode() { return mode; }, get save() { return save; }, get lives() { return lives; }, get rw() { return rw; }, view, start: (i, run) => { isRun = !!run; if (run) save.run = { ch: i + 1, time: 0, limit: LIMIT }; startChapter(i); }, enter: (i) => { isRun = false; enterChapter(i); }, story: (k) => story({ INTRO, MIRROR, OUTRO, CLUE, THRONE, EMPTY, OWL, UNDER, SPRING, HAMMER, NOTE, BELLP, TOWER, TBC, END8, A7: AFTER[6] }[k], toTitle), get st() { return st; }, nextStory, skipStory, refreshTitle, get thrSeen() { return thrSeen; }, ending, toTitle, set chTime(v) { chTime = v; }, setRunTime: (v) => { save.run.time = v; }, setLives: (n) => { lives = n; } };
 requestAnimationFrame((t) => { last = t; frame(t); });
 // 첫 화면: 타이틀 그림(title_hero·정면 꾸꾸)과 글꼴이 준비될 때까지 index.html 의 로딩 화면(#kkBoot)을 덮어 둔다 → 예전 폴백 타이틀이 잠깐 보였다 바뀌지 않게.
 // 실패해도 coreReady 는 풀리고, 접속 후 4초가 넘으면 그냥 연다(폴백 그림으로라도 멈추지 않게)

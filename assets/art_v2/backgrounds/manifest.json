@@ -79,6 +79,42 @@
           "parallax": 0.45
         }
       ]
+    },
+    "ch7_kitchen": {
+      "ready": true,
+      "seamlessX": true,
+      "layers": [
+        {
+          "file": "backgrounds/bg_ch7_L0_kitchen.webp",
+          "parallax": 0.08
+        },
+        {
+          "file": "backgrounds/bg_ch7_L1_shelves.webp",
+          "parallax": 0.24
+        },
+        {
+          "file": "backgrounds/bg_ch7_L2_steam.webp",
+          "parallax": 0.45
+        }
+      ]
+    },
+    "ch8_laundry": {
+      "ready": true,
+      "seamlessX": true,
+      "layers": [
+        {
+          "file": "backgrounds/bg_ch8_L0_skyway.webp",
+          "parallax": 0.08
+        },
+        {
+          "file": "backgrounds/bg_ch8_L1_lines.webp",
+          "parallax": 0.24
+        },
+        {
+          "file": "backgrounds/bg_ch8_L2_wind.webp",
+          "parallax": 0.45
+        }
+      ]
     }
   },
   "titleHero": {

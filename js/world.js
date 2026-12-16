@@ -16,10 +16,20 @@ const ENEMY = {
   boss: { w: 34, h: 66, hp: 42 },
   bunny: { w: 30, h: 30, hp: 3 }, // 먼지토끼: 냥펀치에 둘로 갈라진다 (대시·내려찍기·패링 뒤에는 한 번에 흩어짐)
   bun: { w: 20, h: 20, hp: 1 }, // 갈라진 작은 먼지토끼
+  crab: { w: 40, h: 40, hp: 4, spd: 55 }, // 7장 주전자 소라게: 옆·뒤는 단단(깡!), 뚜껑 위 내려찍기나 김을 패링해 뚜껑이 열렸을 때만 맞는다
+  crow: { w: 34, h: 26, hp: 4 }, // 8장 집게까마귀: 높이 맴돌다 예고 뒤 급강하. 패링하면 땅에 떨어져 휘청(2배 피해)
 };
+// 7장 김 기둥: 주기 P초 = ON초 솟음 + 쉼, 솟기 WARN초 전 보글보글 예고. 상태는 s.t+위상으로만 계산(되감기·방석 저장과 같게)
+export const STEAM = { P: 3.0, ON: 1.6, ON_EZ: 2.2, WARN: 0.5, HW: 34, V: 420 };
+// 8장 바람: P초마다 좌우 전환, 전환 WARN초 전 빨래가 다음 방향으로 펄럭. 공중에서만 가로 V px/s (땅·매달림·대시·도약 중엔 무영향)
+export const WIND = { P: 3.0, V: 110, V_EZ: 70, WARN: 0.7, WARN_EZ: 1.2 };
+// 급강하(집게까마귀, 9·10장 최종 보스도 같은 예고 모양·소리를 쓴다): 예고 WARN초 → V px/s. 두 마리 급강하 시작은 GAP초 이상 벌린다
+export const DIVE = { WARN: 0.55, WARN_EZ: 0.8, LOCK: 0.2, V: 620, GAP: 0.8, STUN: 1.6, STUCK: 0.8 };
+export const CRAB = { WIND: 0.6, WIND_EZ: 0.9, JET: 130, PUFFW: 0.35, PUFFW_EZ: 0.6, PUFF: 70, OPEN: 1.6, OPEN_EZ: 2.2 };
+export const PART_ID = { 6: 'spring', 7: 'hammer', 8: 'bell' }; // 알람 조각(W): 장마다 다른 조각
 export const LAMP_T = 5, LAMP_EZ = 8, LAMP_R = 6, LAMP_WARN = 1.2; // 방울등: 켜지는 시간(이야기 모드), 숨은 발판을 켜는 반지름(칸), 깜빡임 시작
 export const isEnemy = (e) => e.k in ENEMY;
-const CH2EN = { R: 'rat', Q: 'rat', L: 'spear', V: 'bat', O: 'cobra', M: 'brute', Z: 'boss', D: 'bunny' };
+const CH2EN = { R: 'rat', Q: 'rat', L: 'spear', V: 'bat', O: 'cobra', M: 'brute', Z: 'boss', D: 'bunny', N: 'crab', Y: 'crow' };
 const NOIN = {};
 const SLAB = 24, SNAP = 8; // 발판 두께(아래에서 머리 박는 면), 발판에 올라설 때 발끝 허용 오차
 
@@ -42,6 +52,8 @@ export class World {
     this.movers = meta.movers || [];
     this.hints = meta.hints || [];
     this.gatesMeta = meta.gates || {};
+    this.steam = meta.steam || []; // 김 기둥 { x: 분출구 가운데, y: 바닥 윗면, h: 높이(칸), ph: 위상(초) }
+    this.windZ = meta.wind || []; // 바람 부는 구역 [x0, x1] (px)
     this.torches = [];
     const ents = [];
     const at = (x, y) => (y < 0 || y >= H || x < 0 || x >= W ? '.' : map[y][x]);
@@ -70,7 +82,7 @@ export class World {
       else if (c === 'T') this.torches.push({ x: cx, y: by - T / 2 });
       else if (c === 'B') ents.push({ k: 'lamp', x: cx, y: by - T / 2, t: 0, hit: -1 }); // 방울등 (남은 시간 t 는 되감기·방석 저장에 들어가도록 s.ents 에)
       else if (c === 'H') hidT.push([x, y]); // 숨은 발판: 근처 방울등이 켜진 동안만 통과발판처럼 단단
-      else if (c === 'W') ents.push({ k: 'part', id: 'spring', x: cx, y: by - 22, got: 0 }); // 알람 조각: 태엽
+      else if (c === 'W') ents.push({ k: 'part', id: PART_ID[this.level.id] || 'spring', x: cx, y: by - 22, got: 0 }); // 알람 조각 (6 태엽, 7 망치, 8 종)
       else if (c === '@') { sx = cx; sy = by; }
       else if (code >= 0xe000 && code < 0xe100) ents.push({ k: 'plate', x: cx, y: by, id: code - 0xe000, on: 0 });
       else if (code >= 0xe100 && code < 0xe200) {
@@ -82,7 +94,8 @@ export class World {
         }
       } else if (c in CH2EN && !this.opt.noEnemies) {
         const k = CH2EN[c], d = ENEMY[k];
-        ents.push({ k, x: cx, y: k === 'bat' ? by - 20 : by, hx: cx, hy: by - 20, vx: 0, vy: 0, dir: -1, hp: d.hp, st: k === 'boss' ? 'sleep' : 'patrol', t: 0, cd: 0.6, n: 0, gone: 0, hit: 0, ...(c === 'Q' ? { gk: 1 } : {}) }); // Q: 문지기형 칼쥐
+        const fly = k === 'crow' ? by - T * 4.5 : k === 'bat' ? by - 20 : by; // 집게까마귀는 땅에서 4.5칸 위에서 맴돈다
+        ents.push({ k, x: cx, y: fly, hx: cx, hy: k === 'crow' ? fly : by - 20, vx: 0, vy: 0, dir: -1, hp: d.hp, st: k === 'boss' ? 'sleep' : 'patrol', t: 0, cd: 0.6, n: 0, gone: 0, hit: 0, ...(c === 'Q' ? { gk: 1 } : {}) }); // Q: 문지기형 칼쥐
       }
     }
     for (const g of ents) if (g.k === 'gate' && g.arena && (this.gatesMeta[g.id] || {}).keeper) for (const e of ents) if (e.k === 'rat' && e.x >= g.arena[0] && e.x <= g.arena[1]) e.gk = 1;
@@ -91,7 +104,7 @@ export class World {
     this.total = { bell: ents.filter((e) => e.k === 'bell').length, gold: ents.filter((e) => e.k === 'gold').length };
     const maxHp = this.opt.maxHp || 3;
     this.s = {
-      t: 0, seed: 1234567, ents, pr: [], kills: 0, bells: 0, gold: 0, win: 0, winT: 0, bossOn: 0,
+      t: 0, seed: 1234567, ents, pr: [], kills: 0, bells: 0, gold: 0, win: 0, winT: 0, bossOn: 0, dive: -9,
       p: {
         x: sx, y: sy, vx: 0, vy: 0, dir: 1, st: 'n', g: 1, t: 0, coy: 0, buf: 0, atk: 0, at: 0, abuf: 0, hitOn: 0,
         gT: -1, dT: 0, dCd: 0, inv: 0, hurt: 0, hp: maxHp, max: maxHp, dead: 0, dk: '', ct: 0, cx: 0, cy: 0, side: 0,
@@ -132,6 +145,27 @@ export class World {
   moverPos(m, t) {
     const k = (1 - Math.cos((t / m.period) * Math.PI * 2 + (m.ph || 0))) / 2;
     return [m.x + m.dx * k, m.y + m.dy * k];
+  }
+  // 김 기둥 상태: on 솟는 중, warn 솟기 직전(보글보글), u 주기 안의 시간
+  steamState(v, t = this.s.t) {
+    const u = (((t + v.ph) % STEAM.P) + STEAM.P) % STEAM.P, on = this.opt.easy ? STEAM.ON_EZ : STEAM.ON;
+    return { on: u < on, warn: u >= STEAM.P - STEAM.WARN, u, k: u < on ? u / on : 0 };
+  }
+  steamTop(v) { return v.y - v.h * T; }
+  // (x, y=발) 가 솟는 김 기둥 안인가 → 그 기둥. 꼭대기 위 40px 까지는 둥둥 떠 있는 띠
+  steamAt(x, y) {
+    for (const v of this.steam) if (Math.abs(x - v.x) < STEAM.HW && y <= v.y + 2 && y > this.steamTop(v) - 40 && this.steamState(v).on) return v;
+    return null;
+  }
+  windDir(t = this.s.t) { return Math.floor(t / WIND.P) % 2 ? -1 : 1; } // 1 오른쪽, -1 왼쪽
+  windLeft(t = this.s.t) { return WIND.P - (((t % WIND.P) + WIND.P) % WIND.P); } // 다음 전환까지 남은 초
+  windWarn(t = this.s.t) { return this.windLeft(t) < (this.opt.easy ? WIND.WARN_EZ : WIND.WARN); }
+  windIn(x) { for (const [a, b] of this.windZ) if (x >= a && x < b) return true; return false; }
+  windAt(x) { return this.windZ.length && this.windIn(x) ? this.windDir() : 0; }
+  groundBelow(x, y, n = 12) { // x 열에서 y 아래로 처음 디딜 수 있는 면의 높이 (없으면 null)
+    const tx = Math.floor(x / T);
+    for (let ty = Math.max(0, Math.floor(y / T)); ty < Math.min(this.H, Math.floor(y / T) + n); ty++) if (this.solid(tx, ty) || this.tile(tx, ty) === 2) return ty * T;
+    return null;
   }
 
   moveX(e, hw, h, dx) {
@@ -226,6 +260,8 @@ export class World {
     if (!p.dead && p.y - 60 > this.H * T) this.kill('fall');
     if (this.exit && !s.win && !p.dead && Math.abs(p.x - this.exit.x) < 22 && Math.abs(p.y - this.exit.y) < 8) { s.win = 1; this.emit('win', p.x, p.y); }
     if (s.win) s.winT += DT;
+    if (this.steam.length) for (const v of this.steam) if (Math.abs(v.x - p.x) < 640 && Math.abs(v.y - p.y) < 520) { const a = this.steamState(v), b = this.steamState(v, s.t - DT); if (a.warn && !b.warn) this.emit('bubble', v.x, v.y); if (a.on && !b.on) this.emit('steam', v.x, v.y); } // 김 예고(보글보글)·솟음 소리
+    if (this.windZ.length && this.windIn(p.x) && this.windWarn() && !this.windWarn(s.t - DT)) this.emit('gust', p.x, p.y, { dir: -this.windDir() }); // 바람 전환 예고 (빨래 펄럭 소리)
   }
   record() { // 2프레임마다 호출 → 최대 8초
     if (Math.round(this.s.t * 60) % 2) return;
@@ -239,6 +275,7 @@ export class World {
     if (p.dead || s.win || !p.g || p.plat >= 0 || p.hurt > 0 || p.hp <= 0) return 0;
     const floor = (x) => { const tx = Math.floor(x / T), ty = Math.floor((p.y + 2) / T); if (this.hid.has(ty * this.W + tx)) return false; return this.solid(tx, ty) || this.tile(tx, ty) === 2; }; // 숨은 발판 위는 복귀 자리로 보지 않는다 (등이 꺼지면 떨어짐)
     if (!floor(p.x - 40) || !floor(p.x) || !floor(p.x + 40)) return 0; // 발밑과 양옆 한 칸 가까이 땅이 있어야 (낭떠러지 끝 제외)
+    for (const v of this.steam) if (Math.abs(p.x - v.x) < STEAM.HW + 20 && Math.abs(p.y - v.y) < 8) return 0; // 김 분출구 위는 곧 떠오르므로 복귀 자리로 보지 않는다
     let lv = 2;
     for (const e of s.ents) {
       const dx = Math.abs(e.x - p.x);
@@ -248,6 +285,8 @@ export class World {
         case 'chomp': if (dx < 100 && p.y > e.y - 30 && p.y - 34 < e.y2 + 30) return 0; break;
         case 'pend': if (dx < T * 3.3 + 50 && p.y > e.y && p.y - 60 < e.y + T * 3.3 + 30) return 0; break;
         case 'dart': if (Math.abs(e.y - (p.y - 20)) < 44 && (p.x - e.x) * e.dir > 0 && dx < 520) lv = 1; break;
+        case 'crow': if (!e.gone && e.st !== 'dead' && dx < 420 && (e.st === 'wind' || e.st === 'dive')) return 0; // 급강하 예고·급강하 중이면 위험
+          if (!e.gone && e.st !== 'dead' && dx < 320 && Math.abs(e.y - p.y) < 320) lv = 1; break;
         default:
           if (isEnemy(e) && !e.gone && e.st !== 'dead' && e.st !== 'sleep') { const r = e.k === 'boss' ? 300 : e.k === 'brute' ? 260 : 210; if (dx < r && Math.abs(e.y - p.y) < (e.k === 'bat' ? 220 : 150)) lv = 1; }
       }
@@ -405,6 +444,7 @@ export class World {
       if (!p.g && p.vy > -300 && p.y - top < 18 && mx === hitx && this.solid(tx, row) && !this.solid(tx, row - 1) && !this.blockedBox(p.x + hitx * 8, top)) { p.y = top; p.x += hitx * 6; p.vy = Math.min(p.vy, 0); } // 발끝이 살짝 모자라면 올려준다
       else { if (p.dT > 0) p.dT = 0; p.vx = 0; }
     }
+    if (this.windZ.length && !p.g && p.dT <= 0 && !p.lp) { const wd = this.windAt(p.x); if (wd) this.moveX(p, HW, H, wd * (this.opt.easy ? WIND.V_EZ : WIND.V) * DT); } // 8장 바람: 공중에서만 밀린다 (대시·도약 중 제외)
     if (p.g) p.dist += Math.abs(p.vx) * DT;
 
     // 아래: 발판 통과 / 난간 매달려 내려가기
@@ -432,14 +472,19 @@ export class World {
         p.g = 0; p.coy = 0; p.plat = -1; p.jumped = 1; p.gT = -1; if (p.atk && p.atk !== 4) p.atk = 0;
       }
     }
+    // 김 기둥: 닿으면 위로 떠오르고(꼭대기에선 둥둥), 구름 도약·공중 대시가 다시 찬다. 피해 없음
+    const sv = this.steam.length && p.dT <= 0 && p.hurt <= 0 ? this.steamAt(p.x, p.y) : null;
+    if (sv) { if (p.g) this.emit('lift', p.x, p.y); p.g = 0; p.coy = 0; p.plat = -1; p.dj = 0; p.adash = 0; p.airAtk = 0; p.lp = 0; }
     // 중력
     const wasG = p.g;
     if (!p.g && p.dT > 0 && !(p.lp && p.vy < 0)) p.vy = 0;
     else if (!p.g) {
       let gr = PH.GRAV; if (Math.abs(p.vy) < 110 && held) gr *= 0.6; else if (p.vy > 0) gr *= 1.22; if (p.jumped && p.vy < -200 && !held) gr *= 2.4;
       p.vy = Math.min(PH.MAXFALL, p.vy + gr * DT);
+      if (sv) { const tv = clamp((this.steamTop(sv) - p.y) * 6, -STEAM.V, 180); if (p.vy > tv) p.vy = approach(p.vy, tv, 4200 * DT); } // 점프로 더 빨리 오르는 중이면 그대로 둔다
     } else p.vy = 60;
     if (p.vy < 0) p.fy = p.y; else if (!p.g && p.y < p.fy) p.fy = p.y;
+    if (sv) p.fy = p.y; // 김을 타는 동안은 떨어진 높이를 새로 잰다 (꼭대기 최대 8칸 < 낙하 피해 9.2칸)
     const fallV = p.vy; p.plat = -1;
     const r = this.moveY(p, HW, H, p.vy * DT, p.drop <= 0);
     if (r === 1) {
@@ -528,6 +573,8 @@ export class World {
     const s = this.s, p = s.p, d = ENEMY[e.k], dir = e.x >= p.x ? 1 : -1;
     if (e.st === 'dead' || e.gone || e.st === 'tele' || e.st === 'sleep') return;
     if (e.k === 'bunny' || e.k === 'bun') return this.hitBunny(e, dir, proj, how);
+    if (e.k === 'crab') { dmg = this.crabGuard(e, dmg, proj, dir); if (dmg === null) return; }
+    else if (e.k === 'crow') { dmg = this.crowGuard(e, dmg, proj); if (dmg === null) return; }
     if (e.k === 'boss' && !proj && ['swind', 'orbs', 'pillars', 'intro', 'summon'].includes(e.st)) { this.emit('block', e.x - dir * 20, e.y - 40); p.vx = -dir * 260; p.atk = 0; return; } // 찍자르: 베기 예고·마법 중에는 냥펀치를 막는다 → 연타 대신 패링(휘청)·되받아치기로 (v2 중간 보스 조정)
     const facing = e.dir === -dir;
     if (e.gk && !proj && facing && e.st !== 'stun') { // 문지기: 정면 공격은 막고 곧바로 반격 자세 → 반격을 패링하거나 등 뒤로 돌아가야 한다 (이야기 모드: 예고가 길고 반격은 밀쳐내기만)
@@ -556,6 +603,114 @@ export class World {
     if (e.gk && !proj && !crit) { e.st = 'stun'; e.t = 0; e.vx = dir * 170; e.ctr = 0; } // 등 뒤에서 맞으면 크게 휘청
     else if (e.k === 'rat' || e.k === 'spear') { if (!crit) { e.ch = e.st === 'hurt' ? (e.ch || 0) + 1 : 1; e.st = 'hurt'; e.t = 0; } e.vx = dir * 150; }
     else if (e.k === 'boss' && e.st !== 'stun') { e.n2 = (e.n2 || 0) + 1; if (e.n2 >= 3) { e.n2 = 0; this.bossTele(e); } }
+    else if (e.k === 'crab') { if (e.st !== 'open') { e.st = 'hurt'; e.t = 0; e.vx = dir * 60; } }
+    else if (e.k === 'crow') { if (e.st !== 'stun' && e.st !== 'stuck') { e.st = 'hurt'; e.t = 0; e.vx = dir * 280; e.cd = Math.max(e.cd, 1.2); } } // 맴돌 때 맞으면 1피해 + 물러남
+  }
+
+  // 주전자 소라게: 뚜껑 위 내려찍기(발이 뚜껑보다 위일 때만, atk 4 판정은 좌우로 넓다) = 2피해, 뚜껑이 열렸을 때는 어느 쪽이든 맞는다.
+  // 그 밖의 냥펀치·되받은 탄은 "깡!" 막히고, 연속 3번 막히면 잠깐 예고 뒤 양옆으로 김을 뿜는다. 반환: 줄 피해, null 이면 막힘
+  crabGuard(e, dmg, proj, dir) { // 내려찍기는 내려오는 중(vy>0)이고 발이 뚜껑보다 위일 때만
+    const s = this.s, p = s.p, d = ENEMY.crab;
+    if (!proj && p.atk === 4 && p.vy > 0 && p.y <= e.y - d.h + 8 && Math.abs(p.x - e.x) < d.w / 2 + PH.HW + 4) { e.bl = 0; this.emit('bonk', e.x, e.y - d.h); return 2; }
+    if (e.st === 'open') return dmg;
+    this.emit('clang', e.x - dir * 20, e.y - 24);
+    if (!proj) {
+      p.vx = -dir * 220; p.atk = 0;
+      if (s.t - (e.blT || -9) > 2) e.bl = 0; e.blT = s.t; e.bl = (e.bl || 0) + 1;
+      if (e.bl >= 3 && !['puffw', 'puff', 'wind', 'steam'].includes(e.st)) { e.bl = 0; e.st = 'puffw'; e.t = 0; e.vx = 0; this.emit('puffwarn', e.x, e.y - 30); }
+    }
+    return null;
+  }
+  // 집게까마귀: 급강하 중에는 냥펀치가 통하지 않는다. 땅에 떨어져 휘청(stun, 2배)·부리가 박힘(stuck)은 보통, 맴돌 때는 1피해
+  crowGuard(e, dmg, proj) {
+    if (e.st === 'dive') { if (!proj) this.emit('whiff', e.x, e.y - 13); return null; }
+    if (e.st === 'stun' || e.st === 'stuck') return dmg;
+    return 1;
+  }
+  stepCrab(e, dx, dy, ad, sg) {
+    const s = this.s, p = s.p, d = ENEMY.crab, ez = this.opt.easy, see = ad < 380 && Math.abs(dy) < 110 && !p.dead && this.los(e);
+    let tv = 0;
+    switch (e.st) {
+      case 'patrol':
+        tv = e.n ? 0 : e.dir * 30;
+        if (e.t > 1.8 + this.rand() * 2) { e.t = 0; e.n = e.n ? 0 : 1; if (!e.n && Math.abs(e.x - e.hx) > 60) e.dir = e.x > e.hx ? -1 : 1; }
+        if (see && Math.abs(dy) < 70) { e.st = 'chase'; e.t = 0; e.cd = 0.5; e.dir = sg; this.emit('alert', e.x, e.y - 56); }
+        break;
+      case 'chase': {
+        e.dir = sg;
+        if (!see) { if (e.t > 2.5) { e.st = 'patrol'; e.t = 0; } } else e.t = 0;
+        if (ad > 64) tv = sg * d.spd / this.ez;
+        const busy = s.ents.some((o) => o !== e && o.k === 'crab' && !o.gone && ['wind', 'steam', 'puffw'].includes(o.st) && Math.abs(o.x - e.x) < 300);
+        if (ad < 90 && Math.abs(dy) < 50 && e.cd <= 0 && see && !busy) { e.st = 'wind'; e.t = 0; e.vx = 0; this.emit('rattle', e.x, e.y - d.h); } // 0.6초 들썩이며 예고
+        break;
+      }
+      case 'wind': if (e.t > (ez ? CRAB.WIND_EZ : CRAB.WIND)) { e.st = 'steam'; e.t = 0; e.n = 0; this.emit('jet', e.x + e.dir * 22, e.y - 18, { dir: e.dir }); } break;
+      case 'steam': // 앞으로 김 (CRAB.JET px, 0.5초): 패링하면 뚜껑이 열린다
+        if (!e.n && dx * e.dir > -12 && dx * e.dir < CRAB.JET && Math.abs(dy) < 50) {
+          const r = this.hitPlayer(e, 1);
+          if (r === 'parry') { e.st = 'open'; e.t = 0; e.bl = 0; e.vx = 0; this.emit('lid', e.x, e.y - d.h); break; }
+          if (r !== 'miss') e.n = 1;
+        }
+        if (e.t > 0.5) { e.st = 'rec'; e.t = 0; }
+        break;
+      case 'rec': if (e.t > 0.6) { e.st = 'chase'; e.t = 0; e.cd = 0.8 + this.rand() * 0.8; } break;
+      case 'puffw': if (e.t > (ez ? CRAB.PUFFW_EZ : CRAB.PUFFW)) { e.st = 'puff'; e.t = 0; this.emit('puff', e.x, e.y - 18); if (Math.abs(dx) < CRAB.PUFF + PH.HW && Math.abs(dy) < 50) this.hitPlayer(e, 1, false); } break; // 양옆 김: 막을 수 없다
+      case 'puff': if (e.t > 0.35) { e.st = 'chase'; e.t = 0; e.cd = Math.max(e.cd, 0.5); } break;
+      case 'open': if (e.t > (ez ? CRAB.OPEN_EZ : CRAB.OPEN)) { e.st = 'chase'; e.t = 0; e.cd = 0.7; this.emit('lidshut', e.x, e.y - d.h); } break;
+      case 'hurt': if (e.t > 0.35) { e.st = 'chase'; e.t = 0; e.cd = Math.max(e.cd, 0.4); } break;
+    }
+    this.walkEnemy(e, d, tv);
+  }
+  stepCrow(e, dx, dy, ad, sg) {
+    const s = this.s, p = s.p, d = ENEMY.crow;
+    switch (e.st) {
+      case 'patrol': case 'rise': {
+        const rise = e.st === 'rise', hx = rise ? clamp(p.x, e.hx - 200, e.hx + 200) : clamp(p.x, e.hx - 200, e.hx + 200) + Math.sin(s.t * 1.1 + e.hx) * 50, hy = e.hy + Math.sin(s.t * 2.3 + e.hx) * 8, sp = rise ? 320 : 150;
+        e.x = approach(e.x, hx, sp * DT); e.y = approach(e.y, hy, sp * DT); e.dir = sg;
+        if (rise && Math.abs(e.y - hy) < 10) { e.st = 'patrol'; e.t = 0; }
+        if (!rise && e.cd <= 0 && ad < 300 && dy > 40 && dy < 460 && !p.dead && p.inv <= 0.3 && s.t - (s.dive ?? -9) >= DIVE.GAP) { // 다른 까마귀와 급강하 시작을 GAP초 이상 벌린다, 꾸꾸가 무적(깜빡임)일 때는 기다린다
+          const gy = this.groundBelow(p.x, p.y - 4);
+          e.st = 'wind'; e.t = 0; s.dive = s.t; e.tx = p.x; e.ty = gy ?? p.y + T * 2; e.gnd = gy == null ? 0 : 1; e.dir = Math.sign(e.tx - e.x) || e.dir;
+          this.emit('divewarn', e.x, e.y - d.h / 2, { tx: e.tx, ty: e.ty }); // 눈 번뜩 + 울음 + 낙하 지점 표시
+        }
+        break;
+      }
+      case 'wind': { // 낙하 지점은 예고 마지막 LOCK초 전까지 꾸꾸를 따라간다 (그 뒤로 고정 → 비키면 빗나간다)
+        const W = this.opt.easy ? DIVE.WARN_EZ : DIVE.WARN; e.y -= 24 * DT;
+        if (e.t < W - DIVE.LOCK && !p.dead) { const gy = this.groundBelow(p.x, p.y - 4); e.tx = p.x; e.ty = gy ?? p.y + T * 2; e.gnd = gy == null ? 0 : 1; e.dir = Math.sign(e.tx - e.x) || e.dir; }
+        if (e.t > W) { const a = Math.atan2(e.ty - e.y, e.tx - e.x); e.vx = Math.cos(a) * DIVE.V; e.vy = Math.sin(a) * DIVE.V; e.st = 'dive'; e.t = 0; e.n = 0; this.emit('dive', e.x, e.y - d.h / 2); } break; }
+      case 'dive': {
+        e.x += e.vx * DT; e.y += e.vy * DT;
+        if (!e.n && Math.abs(p.x - e.x) < d.w / 2 + PH.HW + 4 && p.y > e.y - d.h - 12 && p.y - PH.H < e.y + 12) { // 몸통보다 조금 넓게 (날개)
+          const r = this.hitPlayer(e, 1);
+          if (r === 'parry') { this.crowDrop(e); break; }
+          if (r !== 'miss') { e.n = 1; e.st = 'rise'; e.t = 0; e.cd = 1.2 + this.rand() * 0.6; break; } // 맞혔거나 막혔으면 다시 날아오른다
+        }
+        const tx = Math.floor(e.x / T), ty = Math.floor(e.y / T);
+        if (e.y >= e.ty || this.solid(tx, ty)) {
+          if (e.gnd || this.solid(tx, ty)) { e.y = Math.min(e.y, e.ty, this.solid(tx, ty) ? ty * T : 1e9); e.st = 'stuck'; e.t = 0; this.emit('peck', e.x, e.y); } // 피하면 부리가 바닥에 박힌다
+          else { e.st = 'rise'; e.t = 0; e.cd = 1.2; }
+        } else if (e.t > 1.4) { e.st = 'rise'; e.t = 0; e.cd = 1.2; }
+        break;
+      }
+      case 'stuck': if (e.t > DIVE.STUCK) { e.st = 'rise'; e.t = 0; e.cd = 1.0 + this.rand() * 0.8; } break;
+      case 'stun': { // 패링으로 떨어져 휘청 (2배 피해)
+        e.vy = Math.min(800, e.vy + 1700 * DT); const r = this.moveY(e, d.w / 2, d.h, e.vy * DT); if (r) e.vy = 0;
+        if (e.y > this.H * T + 60) { e.st = 'dead'; e.gone = 1; s.kills++; break; }
+        if (e.t > DIVE.STUN) { e.st = 'rise'; e.t = 0; e.cd = 1.0 + this.rand() * 0.8; }
+        break;
+      }
+      case 'hurt': e.x += e.vx * DT; e.vx = approach(e.vx, 0, 700 * DT); if (e.t > 0.45) { e.st = 'patrol'; e.t = 0; } break;
+    }
+  }
+  crowDrop(e) { // 패링: 땅으로 떨어진다. 낭떠러지 위면 가장 가까운 발판 위로
+    e.st = 'stun'; e.t = 0; e.vx = 0; e.vy = -120; e.n = 0;
+    if (this.groundBelow(e.x, e.y, 10) == null) {
+      let best = null;
+      for (let k = 1; k <= 8 && best === null; k++) for (const sd of [-1, 1]) { const x = e.x + sd * k * T; if (this.groundBelow(x, e.y, 10) != null && !this.solidPx(x, e.y - 13)) { best = x; break; } }
+      if (best !== null) e.x = Math.floor(best / T) * T + T / 2;
+    }
+    this.emit('drop', e.x, e.y - 13);
   }
 
   // 먼지토끼: 작은 토끼·휘청(패링 뒤)·내려찍기·대시·되받아친 투사체는 한 번에 흩어지고, 큰 토끼를 보통 냥펀치로 치면 작은 토끼 둘로 갈라진다(한 번만)
@@ -723,6 +878,8 @@ export class World {
       return;
     }
     if (e.k === 'boss') return this.stepBoss(e, dx, dy, ad, sg);
+    if (e.k === 'crab') return this.stepCrab(e, dx, dy, ad, sg);
+    if (e.k === 'crow') return this.stepCrow(e, dx, dy, ad, sg);
     let tv = 0;
     const see = ad < 340 && Math.abs(dy) < 120 && !p.dead && this.los(e);
     if (e.k === 'brute') tv = this.stepBrute(e, dx, dy, ad, sg, see);

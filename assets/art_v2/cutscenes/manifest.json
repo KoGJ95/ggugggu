@@ -149,6 +149,34 @@
         "dx": 10,
         "dy": -4
       }
+    },
+    "note": {
+      "ready": true,
+      "webp": "cutscenes/note.webp",
+      "jpg": "cutscenes/note.jpg",
+      "usage": [
+        "CH7_INTRO_OR_MID"
+      ],
+      "kenBurns": {
+        "scaleFrom": 1.0,
+        "scaleTo": 1.05,
+        "dx": 4,
+        "dy": -4
+      }
+    },
+    "tower": {
+      "ready": true,
+      "webp": "cutscenes/tower.webp",
+      "jpg": "cutscenes/tower.jpg",
+      "usage": [
+        "CH8_END"
+      ],
+      "kenBurns": {
+        "scaleFrom": 1.0,
+        "scaleTo": 1.06,
+        "dx": 10,
+        "dy": -6
+      }
     }
   }
 }
