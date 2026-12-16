@@ -21,6 +21,7 @@ export const LAMP_T = 5, LAMP_EZ = 8, LAMP_R = 6, LAMP_WARN = 1.2; // 방울등:
 export const isEnemy = (e) => e.k in ENEMY;
 const CH2EN = { R: 'rat', Q: 'rat', L: 'spear', V: 'bat', O: 'cobra', M: 'brute', Z: 'boss', D: 'bunny' };
 const NOIN = {};
+const SLAB = 24, SNAP = 8; // 발판 두께(아래에서 머리 박는 면), 발판에 올라설 때 발끝 허용 오차
 
 export class World {
   constructor(level, opt = {}) {
@@ -158,21 +159,24 @@ export class World {
   moveY(e, hw, h, dy, oneway = true) {
     const py = e.y;
     e.y += dy;
-    const x0 = Math.floor((e.x - hw) / T), x1 = Math.floor((e.x + hw) / T);
+    let x0 = Math.floor((e.x - hw) / T), x1 = Math.floor((e.x + hw) / T);
     if (dy >= 0) {
       const r = Math.floor(e.y / T);
       for (let y = Math.floor(py / T); y <= r; y++) {
         const top = y * T;
-        if (py > top + 0.5) continue;
+        if (py > top + SNAP) continue;
         for (let x = x0; x <= x1; x++) {
-          if (this.solid(x, y) || (oneway && this.tile(x, y) === 2)) { e.y = top; return 1; }
+          if (py <= top + 0.5 && this.solid(x, y)) { e.y = top; return 1; }
+          if (oneway && this.tile(x, y) === 2) { e.y = top; return 1; } // 발판은 발끝이 살짝(SNAP) 모자라도 올라선다
         }
       }
       if (oneway) for (let i = 0; i < this.movers.length; i++) {
         const m = this.movers[i], [mx, my] = this.moverPos(m, this.s.t), [, my0] = this.moverPos(m, this.s.t - DT);
-        if (e.x + hw * 0.6 > mx && e.x - hw * 0.6 < mx + m.w * T && py <= Math.max(my, my0) + 4 && e.y >= my) { e.y = my; e.plat = i; return 1; }
+        if (e.x + hw * 0.6 > mx && e.x - hw * 0.6 < mx + m.w * T && py <= Math.max(my, my0) + SNAP && e.y >= my) { e.y = my; e.plat = i; return 1; }
       }
     } else {
+      if (oneway && this.bumpSlab(e, hw, h, py - h)) return -1;
+      x0 = Math.floor((e.x - hw) / T); x1 = Math.floor((e.x + hw) / T); // 발판 모서리 보정으로 x 가 옮겨졌을 수 있다
       const r = Math.floor((e.y - h) / T);
       let l = false, c = false, rr = false;
       for (let x = x0; x <= x1; x++) if (this.solid(x, r)) {
@@ -183,6 +187,31 @@ export class World {
       if (l) e.x = l + hw + 0.01; else if (rr) e.x = rr - hw - 0.01; // 모서리 보정
     }
     return 0;
+  }
+
+  boxSolid(x, y, hw, h) { // 몸통 상자가 단단한 타일(#·S 등)과 겹치나
+    for (let ty = Math.floor((y - h) / T); ty <= Math.floor((y - 0.01) / T); ty++) for (let tx = Math.floor((x - hw) / T); tx <= Math.floor((x + hw) / T); tx++) if (this.solid(tx, ty)) return true;
+    return false;
+  }
+  // 발판(= 타일·이동 이불)은 두께 SLAB 의 판이라 아래에서 머리를 부딪힌다 (위에서는 올라서고 ↓로 내려간다). ph: 이동 전 머리 높이
+  bumpSlab(e, hw, h, ph) {
+    const nh = e.y - h, rs = Math.floor((ph + 0.5 - SLAB) / T), u = rs * T + SLAB;
+    if (u > nh) {
+      const x0 = Math.floor((e.x - hw) / T), x1 = Math.floor((e.x + hw) / T);
+      let l = false, c = false, rr = false;
+      for (let x = x0; x <= x1; x++) if (this.tile(x, rs) === 2) {
+        const a = x * T, b = a + T;
+        if (b < e.x - hw + 11) l = b; else if (a > e.x + hw - 11) rr = a; else c = true;
+      }
+      const nx = l ? l + hw + 0.01 : rr ? rr - hw - 0.01 : e.x;
+      if (c || (l && rr) || (nx !== e.x && this.boxSolid(nx, e.y, hw, h))) { e.y = u + h + 0.01; return true; } // 옆에 벽이 있어 밀 수 없으면 머리를 박는다
+      e.x = nx; // 모서리 보정
+    }
+    for (const m of this.movers) {
+      const [mx, my] = this.moverPos(m, this.s.t), [, my0] = this.moverPos(m, this.s.t - DT), b = my + SLAB;
+      if (e.x + hw * 0.6 > mx && e.x - hw * 0.6 < mx + m.w * T && ph >= Math.min(b, my0 + SLAB) - 0.5 && nh < b) { e.y = b + h + 0.01; return true; }
+    }
+    return false;
   }
 
   // ───────── 한 프레임 ─────────
