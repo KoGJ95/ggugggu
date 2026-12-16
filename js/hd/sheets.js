@@ -10,7 +10,7 @@ export const HD = { cuts: {}, bg: {}, tiles: {}, ui: null, cat: null, enemies: n
 export function addSheet(prefix, img, json) {
   const F = json.frames || {}, A = json.animations || {}, [ax, ay] = json.anchor || [0.5, 0.92], sc = json.scale || 2, p = prefix + '/';
   for (const M of [REG.frames, REG.anims]) for (const k of [...M.keys()]) if (k.startsWith(p)) M.delete(k);
-  for (const n in F) { const f = F[n]; REG.frames.set(p + n, { img, x: f.x, y: f.y, w: f.w, h: f.h, px: f.w * (f.anchor?.[0] ?? ax), py: f.h * (f.anchor?.[1] ?? ay), sc, sheet: prefix, anchors: {} }); }
+  for (const n in F) { const f = F[n]; REG.frames.set(p + n, { img, x: f.x, y: f.y, w: f.w, h: f.h, px: f.w * (f.anchor?.[0] ?? ax), py: f.h * (f.anchor?.[1] ?? ay), sc, sheet: prefix, name: n, anchors: {} }); }
   for (const n in A) {
     const a = A[n], fr = (a.frames || []).map((k) => REG.frames.get(p + k)).filter(Boolean);
     if (fr.length) REG.anims.set(p + n, { name: n, frames: fr, fps: a.fps || 8, loop: a.loop !== false, events: a.events || {}, by: a.by, stride: a.stride, next: a.next });

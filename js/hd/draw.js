@@ -89,6 +89,9 @@ const has = (n) => !!frame('kkukku/' + n);
 const SHEET_K = { kkukku_jump: 1, kkukku_climb: 1 };
 // 스크래처 벽 오르기 그림은 세로로 긴 고양이(머리~꼬리 90px)라 발바닥 기준이면 몸통이 히트박스(34px)보다 한참 위에 뜬다 → 이만큼 내려 몸통 가운데를 히트박스에 맞춘다(꼬리는 아래로 늘어짐)
 const WALL_DY = 24;
+// 스크래처 꼭대기 끌어올리기(mantle) 프레임에서 꼭대기 윗면(p.cy)에 닿는 발의 그림 속 y(192px 칸): mantle_0 = 윗면을 짚은 앞발 밑, mantle_1 = 윗면을 딛는 뒷발 밑.
+// 발바닥 앵커(0.92 = 177px)보다 한참 위라 그대로 그리면 공중에 뜬다 → 이 발이 윗면에 오도록 세로 위치를 맞춘다
+const MANTLE_FOOT = { mantle_0: 87, mantle_1: 163 };
 export class CatSprite {
   // sheet: 'kkukku'(게임) 또는 'kkukku_title'(타이틀 정면 앉기)
   constructor(sheet = 'kkukku') { this.sheet = sheet; this.an = new Animator(sheet, FB); this.sq = new Squash(); this.clip = 'idle'; this.tilt = 0; this.jt = 9; this.lt = 9; this.dj = 0; this.jp = null; this.pst = 'n'; }
@@ -144,7 +147,7 @@ export class CatSprite {
   draw(x, p, X, Y, dir, alpha = 1, k = 1) {
     const f = this.frame(p); if (!f) return false; const sq = this.sq, sc = (k * (SHEET_K[f.sheet] ?? 1)) / (f.sc || 2), real = this.an.def?.name, wall = !this.jp && /hang|climb|cling/.test(this.clip) && real !== 'cling';
     // 오르기 시트: 발바닥이 그림 폭의 wallAnchorX 에 있어 벽(p.x + side·HW)에 바짝 붙도록 옮기고, 벽이 왼쪽이면 좌우 반전. 꼭대기를 넘으며 서서히 원래 자리로
-    if (f.wall != null && p.side) { const ov = p.st === 'climb' ? clamp(((p.ct || 0) - 0.45) / 0.55, 0, 1) : 0; dir = p.side; X += p.side * (15 /* PH.HW */ - (f.wall - 0.5) * f.w * sc) * (1 - ov); if (p.st === 'cling') Y += WALL_DY * k; } // 난간(hang·climb)의 mantle 은 앞발이 난간 위에 오도록 그대로
+    if (f.wall != null && p.side) { const ov = p.st === 'climb' ? clamp(((p.ct || 0) - 0.45) / 0.55, 0, 1) : 0; dir = p.side; X += p.side * (15 /* PH.HW */ - (f.wall - 0.5) * f.w * sc) * (1 - ov); if (p.st === 'cling') Y += WALL_DY * k; else if (MANTLE_FOOT[f.name] != null && p.cy != null) Y = p.cy - (MANTLE_FOOT[f.name] - f.py) * sc; } // 꼭대기 넘기: 짚은 발이 윗면에 닿게
     x.save(); x.globalAlpha = alpha; x.translate(X + (sq.ox || 0) * dir * k, Y);
     if (wall) { x.translate(0, -26 * k); x.rotate(-Math.PI / 2 * dir); x.scale(dir * sc, sc); x.drawImage(f.img, f.x, f.y, f.w, f.h, -f.w / 2, -f.h * 0.55, f.w, f.h); } // 매달리기 그림이 아직 없으면 점프 자세를 벽 쪽으로 세운다
     else {
