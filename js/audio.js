@@ -1,9 +1,14 @@
 // 모든 소리를 실시간 합성한다 (음원 파일 없음 → 저작권 걱정 없음)
 let ac, master, musicBus, musicWet, sfxBus, verb, noiseBuf, ks, cur = null, timer = null, vol = { music: 0.7, sfx: 0.9 }, intense = 0;
 const now = () => ac.currentTime;
+// 오디오 장치를 켜지 못하면(iOS "Failed to start the audio device": 홈 화면에서 돌아온 직후, 통화·다른 앱이 오디오를 쓰는 중 등) resume()/suspend() 가 거부된다.
+// 받지 않으면 '처리되지 않은 오류'로 진단 화면이 게임을 덮으므로 받아 두고 소리 없이 계속한다. 터치마다 initAudio() 가 다시 시도한다.
+const quiet = (p) => { if (p && p.catch) p.catch((e) => console.warn('[audio]', e && e.message || e)); };
 export function initAudio() {
-  if (ac) { if (ac.state !== 'running') ac.resume(); return; }
+  if (ac && ac.state === 'closed') { ac = null; clearInterval(timer); player = null; } // 닫힌 컨텍스트는 되살릴 수 없으므로 새로 만든다
+  if (ac) { if (ac.state !== 'running') quiet(ac.resume()); return; }
   const AC = window.AudioContext || window.webkitAudioContext; if (!AC) return;
+  try {
   ac = new AC();
   const comp = ac.createDynamicsCompressor(); comp.threshold.value = -14; comp.ratio.value = 4; comp.connect(ac.destination);
   master = ac.createGain(); master.gain.value = 0.85; master.connect(comp);
@@ -17,13 +22,14 @@ export function initAudio() {
     for (let i = 0; i < N; i++) { pv = pv * 0.4 + (Math.random() * 2 - 1) * 0.6; r[i] = pv; }
     for (let i = 0, j = 0; i < L; i++) { const k = (j + 1) % N, v = (r[j] + r[k]) * 0.5 * 0.9965; d[i] = r[j] * Math.min(1, (L - i) / 4000); r[j] = v; j = k; }
   }
+  } catch (e) { console.warn('[audio] 시작 실패', e); ac = null; return; } // 다음 터치 때 다시 만든다
   setVolume(vol);
   if (cur) { const c = cur; cur = null; music(c, curOpt); }
 }
 let ducked = false; // musicWet 은 기본 볼륨(0.7)·duck 해제일 때 1 → 미리듣기와 같은 리버브 비율
 export function setVolume(v) { vol = { ...vol, ...v }; if (ac) { musicBus.gain.setTargetAtTime(vol.music * (ducked ? 0.18 : 0.55), now(), 0.05); musicWet.gain.setTargetAtTime(vol.music / 0.7 * (ducked ? 0.18 / 0.55 : 1), now(), 0.05); sfxBus.gain.setTargetAtTime(vol.sfx, now(), 0.05); } }
 export function duck(on) { ducked = !!on; if (ac) { musicBus.gain.setTargetAtTime(vol.music * (on ? 0.18 : 0.55), now(), 0.15); musicWet.gain.setTargetAtTime(vol.music / 0.7 * (on ? 0.18 / 0.55 : 1), now(), 0.15); } }
-export function suspend(h) { if (ac) h ? ac.suspend() : ac.resume(); }
+export function suspend(h) { if (ac) quiet(h ? ac.suspend() : ac.resume()); }
 function env(g, t, a, peak, d) { g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(Math.max(0.0002, peak), t + a); g.gain.exponentialRampToValueAtTime(0.0001, t + a + d); }
 function tone(f0, f1, dur, type, v, { t = now(), a = 0.004, bus = sfxBus, wet = 0, lp } = {}) {
   const o = ac.createOscillator(), g = ac.createGain(); o.type = type; o.frequency.setValueAtTime(f0, t); if (f1 !== f0) o.frequency.exponentialRampToValueAtTime(Math.max(1, f1), t + dur); env(g, t, a, v, dur);
@@ -507,7 +513,7 @@ function legacy(M) { // form 없는 예전 형식 SONG 재생(기존 방식 그�
 }
 let player = null, curOpt = {};
 export function setIntense(v) { intense = v; }
-export const audioState = () => ({ cur, intense }); // QA: 지금 곡과 긴장 변주 여부
+export const audioState = () => ({ cur, intense, ctx: ac ? ac.state : null }); // QA: 지금 곡과 긴장 변주 여부
 // music(name): 곡 전환(같은 곡이면 그대로). music('ending', { finish: true }): 루프 대신 종결(outro)로 끝냄. 이미 그 곡이 돌고 있으면 끊지 않고 다음 끝에서 종결로 넘어간다.
 export function music(name, opt = {}) {
   if (cur === name) { curOpt = opt; if (player && 'finish' in player) player.finish = !!opt.finish; return; }

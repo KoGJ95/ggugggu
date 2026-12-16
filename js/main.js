@@ -64,9 +64,11 @@ addEventListener('keydown', (e) => {
   setDevice('key'); down.add(e.code); hold[b] = true; press(b); // R(되감기)은 쓰러졌을 때만: play()와 죽음 화면이 처리한다
 });
 addEventListener('keyup', (e) => { const b = KEYS[e.code]; down.delete(e.code); stale.delete(e.code); if (b) hold[b] = [...down].some((c) => KEYS[c] === b); });
-const clearInput = () => { down.clear(); for (const o of [hold, edge, tch]) for (const k in o) o[k] = false; };
+let padReset = () => {}; // 아래 터치 블록이 채운다
+const clearInput = () => { down.clear(); for (const o of [hold, edge, tch]) for (const k in o) o[k] = false; padReset(); }; // 화면이 바뀌거나 앱이 가려지면 잡고 있던 스틱·버튼도 놓는다
 addEventListener('blur', () => { clearInput(); stale.clear(); pause(); });
-document.addEventListener('visibilitychange', () => { if (document.hidden) { pause(); suspend(true); } else suspend(false); });
+document.addEventListener('visibilitychange', () => { if (document.hidden) { padReset(); pause(); suspend(true); } else suspend(false); }); // 복귀 때 소리가 안 켜져도(iOS 거부) 다음 터치의 initAudio()가 다시 시도한다
+addEventListener('pagehide', () => padReset()); addEventListener('pageshow', (e) => { if (e.persisted) suspend(false); }); // iOS 앱: 홈 화면으로 나가면 touchcancel 없이 손가락이 사라질 수 있다
 addEventListener('pointerdown', (e) => { initAudio(); if (e.pointerType === 'touch') setDevice('touch'); }, true);
 addEventListener('pointerup', initAudio, true); addEventListener('click', initAudio, true); // iOS는 손을 뗄 때 소리가 풀린다
 addEventListener('contextmenu', (e) => e.preventDefault());
@@ -82,9 +84,11 @@ vv?.addEventListener('resize', () => { clearTimeout(vvT); vvT = setTimeout(unzoo
 function setDevice(d) { if (device === d) return; device = d; hintOn = null; $('#touch').hidden = !(d === 'touch' && mode === 'play' && !screen); keysPanel(); }
 { // 터치: 왼쪽은 조이스틱(살짝 밀면 살금살금), 오른쪽은 버튼
   const st = $('#stick'), k = st.firstElementChild; let id = null;
-  const mv = (e) => { const r = k.getBoundingClientRect(), R = r.width / 2, dx = (e.clientX - r.left - R) / R, dy = (e.clientY - r.top - R) / R, m = Math.hypot(dx, dy), c = Math.min(1, 1 / (m || 1)), x = dx * c, y = dy * c; k.style.setProperty('--x', 50 + x * 32 + '%'); k.style.setProperty('--y', 50 + y * 32 + '%'); const was = tch.d; tch.l = x < -0.18; tch.r = x > 0.18; tch.u = y < -0.55; tch.d = y > 0.6 && Math.abs(x) < 0.5; /* 터치 스틱만: 좌우로 크게 기울인 대각선(달리기)은 ↓가 아니다 → 발판에서 잘못 빠지지 않게 */ tch.walk = m < 0.62; /* 대각선이어도 끝까지 밀면 달리기, 중심 가까이 살짝 밀면 살금살금 */ if (tch.d && !was) press('d'); };
-  const up = (e) => { if (e.pointerId !== id) return; id = null; tch.l = tch.r = tch.u = tch.d = tch.walk = false; k.style.setProperty('--x', '50%'); k.style.setProperty('--y', '50%'); };
-  st.addEventListener('pointerdown', (e) => { if (id !== null) return; id = e.pointerId; st.setPointerCapture(id); mv(e); }); st.addEventListener('lostpointercapture', up); st.addEventListener('pointermove', (e) => { if (e.pointerId === id) mv(e); }); st.addEventListener('pointerup', up); st.addEventListener('pointercancel', up);
+  const center = () => { k.style.setProperty('--x', '50%'); k.style.setProperty('--y', '50%'); };
+  padReset = () => { if (id !== null && st.hasPointerCapture?.(id)) st.releasePointerCapture(id); id = null; tch.l = tch.r = tch.u = tch.d = tch.walk = false; center(); for (const b of $$('.tb.on')) b.classList.remove('on'); };
+  const mv = (e) => { const r = k.getBoundingClientRect(), R = r.width / 2; if (!(R > 0)) return; /* 컨트롤이 가려진 동안(일시정지·백그라운드)엔 크기가 0 → NaN%가 되면 그라디언트가 통째로 무효라 손잡이가 사라진다 */ const dx = (e.clientX - r.left - R) / R, dy = (e.clientY - r.top - R) / R, m = Math.hypot(dx, dy), c = Math.min(1, 1 / (m || 1)), x = dx * c, y = dy * c; k.style.setProperty('--x', 50 + x * 32 + '%'); k.style.setProperty('--y', 50 + y * 32 + '%'); const was = tch.d; tch.l = x < -0.18; tch.r = x > 0.18; tch.u = y < -0.55; tch.d = y > 0.6 && Math.abs(x) < 0.5; /* 터치 스틱만: 좌우로 크게 기울인 대각선(달리기)은 ↓가 아니다 → 발판에서 잘못 빠지지 않게 */ tch.walk = m < 0.62; /* 대각선이어도 끝까지 밀면 달리기, 중심 가까이 살짝 밀면 살금살금 */ if (tch.d && !was) press('d'); };
+  const up = (e) => { if (e.pointerId !== id) return; id = null; tch.l = tch.r = tch.u = tch.d = tch.walk = false; center(); };
+  st.addEventListener('pointerdown', (e) => { if (id !== null && st.hasPointerCapture(id)) return; /* 놓친 손가락(끝·취소 이벤트 없이 사라짐)에 묶여 스틱이 먹통이 되지 않게 새 손가락이 이어받는다 */ id = e.pointerId; st.setPointerCapture(id); mv(e); }); st.addEventListener('lostpointercapture', up); st.addEventListener('pointermove', (e) => { if (e.pointerId === id) mv(e); }); st.addEventListener('pointerup', up); st.addEventListener('pointercancel', up);
   for (const b of $$('.tb')) { const n = b.dataset.b, off = () => { tch[n] = false; b.classList.remove('on'); }; b.addEventListener('pointerdown', (e) => { e.preventDefault(); b.setPointerCapture(e.pointerId); b.classList.add('on'); if (n === 'pause') { off(); return pause(); } tch[n] = true; press(n); }); b.addEventListener('pointerup', off); b.addEventListener('pointercancel', off); }
 }
 function pollPad() {
