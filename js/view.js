@@ -2,7 +2,7 @@ import { T, DT, isEnemy } from './world.js';
 import { THEMES, VH, LAYER, glow, cloud, paintSky, paintLayers, gearSprite, paintTile, paintDecor } from './art.js';
 import { CatRig, drawEnemy, OUTFITS, chain } from './rig.js';
 import { clamp, lerp, TAU, smooth, hash2 } from './util.js';
-import { HD, refresh, anim } from './hd/sheets.js';
+import { HD, refresh, anim, frame } from './hd/sheets.js';
 import * as hd from './hd/draw.js';
 
 const CH = 8; // 청크 타일 수
@@ -27,7 +27,7 @@ export class View {
     if (!this.sky) this.sky = paintSky(this.th, this.cv.width, this.cv.height);
     if (!this.layers) { const k = Math.min(1.5, this.S); this.layers = paintLayers(this.name, this.th, k); this.gears = (this.layers.gears || []).map(([x, y, r, s, d]) => ({ x, y, r, s, d, c: gearSprite(this.th, r, k, d) })); }
   }
-  setWorld(w) { refresh(); this.setTheme(w.level.theme); this.w = w; this.chunks = new Map(); this.parts = []; this.texts = []; this.ghosts = []; this.rig.snap = true; const p = w.s.p; this.cam.x = p.x; this.cam.y = p.y - 80; this.look = 0; this.rig.c.rot = 0; }
+  setWorld(w) { refresh(); this.setTheme(w.level.theme); this.w = w; this.chunks = new Map(); this.parts = []; this.texts = []; this.ghosts = []; this.owlFly = null; this.fsSeen = {}; this.rig.snap = true; const p = w.s.p; this.cam.x = p.x; this.cam.y = p.y - 80; this.look = 0; this.rig.c.rot = 0; }
 
   // ───────── 이벤트 → 연출 ─────────
   p(o) { if (this.parts.length < (this.lowfx ? 160 : 420)) this.parts.push({ vx: 0, vy: 0, g: 0, t: 0, life: 0.5, s: 3, c: '#fff', k: 'dot', ...o }); }
@@ -127,6 +127,7 @@ export class View {
     const x = this.x, S = this.S, s = w.s, p = s.p, t = this.t, z = this.cam.z; this.ensure(); if (this.hdv !== HD.ver) { this.hdv = HD.ver; this.chunks = new Map(); } // 새 손그림 에셋이 들어오면 지형을 다시 굽는다
     const sh = this.shake, cxm = this.cam.x + (sh ? Math.sin(t * 71) * sh * 0.6 : 0), cym = this.cam.y + (sh ? Math.cos(t * 83) * sh * 0.6 : 0); this.backdrop(this.cam.x, this.cam.y);
     const vw = this.VW / z, vh = VH / z, x0 = cxm - vw / 2, y0 = cym - vh / 2, k = S * z, setW = () => x.setTransform(k, 0, 0, k, -x0 * k, -y0 * k), on = (a, b, m = 80) => a > x0 - m && a < x0 + vw + m && b > y0 - m - 100 && b < y0 + vh + m + 100; setW();
+    this.foreshadow(w, t, setW, on);
     const lights = [];
     for (const q of w.torches) if (on(q.x, q.y, 220)) { this.torch(q.x, q.y); lights.push([q.x, q.y - 8, 210 + Math.sin(t * 9 + q.x) * 8, this.th.warm, 0.95]); }
     for (const e of s.ents) if (on(e.x, e.y)) this.entBack(e, t, lights, w);
@@ -293,6 +294,22 @@ export class View {
     if (Math.random() < dt * 8) this.p({ x: Math.random() * W, y: VH * 0.5 + Math.random() * VH * 0.5, vx: -8, vy: -14, life: 5, s: 1.8, c: '#ffffff', k: 'petal' }); this.tick(dt); x.setTransform(S, 0, 0, S, 0, 0); this.particles(); this.post();
   }
   tick(dt) { for (const q of this.parts) { q.t += dt; q.vy += q.g * dt; q.x += q.vx * dt; q.y += q.vy * dt; } this.parts = this.parts.filter((q) => q.t < q.life); }
+  // 1~4장 복선 (v2 1차, docs/STORY.md): 배경 장식만 — 충돌·소리·힌트 없음, 지도 글자(MAPV)와 무관. 적·발판으로 안 보이게 흐리게(FS_A)
+  foreshadow(w, t, setW, on) {
+    const f = FORESHADOW[w.level.id]; if (!f) return; const x = this.x, p = w.s.p;
+    if (f.k === 'fly') { // 1장: 먼 하늘을 가로지르는 작은 부엉이 그림자, 한 번만 (화면 좌표, 지형 뒤)
+      const tx = p.x / T; if (!this.owlFly && tx > f.x0 && tx < f.x1) this.owlFly = { t0: t }; const o = this.owlFly; if (!o) return; const u = (t - o.t0) / f.dur; if (u > 1) { o.done = 1; return; }
+      x.save(); x.setTransform(this.S, 0, 0, this.S, 0, 0); x.globalAlpha = FS_A * Math.min(1, u * 8, (1 - u) * 8); owlFlying(x, lerp(this.VW + 40, -40, u), 78 + Math.sin(u * 7) * 10, 15, Math.sin(t * 7)); x.restore(); setW(); this.fsSeen.fly = 1; return;
+    }
+    const X = f.x * T, Y = f.y * T; if (!on(X, Y, 200)) return; x.save(); x.globalAlpha = FS_A;
+    if (f.k === 'clock') clockAt5(x, X, Y, 26, '#c79a62', '#f2e2c0');
+    else if (f.k === 'owl') { x.globalAlpha = FS_A * 0.55; x.fillStyle = '#fff6d8'; x.beginPath(); x.moveTo(X - 70, Y - 110); x.lineTo(X + 40, Y - 110); x.lineTo(X + 95, Y + 80); x.lineTo(X - 15, Y + 80); x.closePath(); x.fill(); x.globalAlpha = FS_A; owlShadow(x, X + 22, Y, 150, '#3b2d4a'); } // 창빛 위에 비친 커다란 그림자, 움직이지 않음
+    else if (f.k === 'mirror') { // 4장: 거울 속 멈춘 시계(5시)와 그 위 부엉이 윤곽 — 거울이라도 뒤집지 않는다
+      x.lineWidth = 6; x.strokeStyle = '#e98bb8'; const g = x.createLinearGradient(X - 40, Y - 80, X + 40, Y + 70); g.addColorStop(0, '#e9f4ff'); g.addColorStop(1, '#b9cfee'); x.fillStyle = g;
+      x.beginPath(); x.ellipse(X, Y, 48, 78, 0, 0, TAU); x.fill(); x.stroke(); x.save(); x.clip(); clockAt5(x, X, Y + 30, 20, '#b88a5a', '#f6ecd6'); x.globalAlpha = FS_A * 0.8; owlShadow(x, X, Y - 40, 60, '#4a3f63'); x.restore();
+    }
+    x.restore(); this.fsSeen[f.k] = 1;
+  }
   scene(id, dt, st) { // st: 장면 시작 후 시간
     refresh();
     this.t += dt; const x = this.x, S = this.S, W = this.VW, cx = W / 2, t = this.t; this.setTheme(id === 'grab' ? 'castle' : id === 'mirror' ? 'candy' : 'hills'); const E = (a, b, c, d, f, r = 0) => { x.fillStyle = f; x.beginPath(); x.ellipse(a, b, c, d, r, 0, TAU); x.fill(); }; const cat = (X, Y, s, pose, dir, o = {}) => { const z = this.cam.z; this.cam.z = s; x.save(); x.translate(X, Y); x.scale(s, s); this.rimmed(o.i || 0, 0, 0, dir, 90, 96, 46, (c) => (o.rig || this.titleRig).draw(c, { outfit: this.outfit, shadow: o.shadow }), o.rim || '#ffffff', o.a === undefined ? 1 : o.a); x.restore(); this.cam.z = z; };
@@ -333,3 +350,22 @@ export class View {
   }
 }
 const th = (v) => v.th;
+// 복선 위치: 장 id → 지도 칸(타일) 좌표. docs/STORY.md 의 구간과 같게
+const FS_A = 0.4, FORESHADOW = { 1: { k: 'fly', x0: 140, x1: 175, dur: 9 }, 2: { k: 'clock', x: 281.5, y: 9.2 }, 3: { k: 'owl', x: 256.5, y: 11.6 }, 4: { k: 'mirror', x: 93, y: 13.2 } };
+function clockAt5(x, X, Y, r, rim, face) { // 멈춘 시계, 바늘은 5시: 납품 그림(props/stopped_clock, 5시 정각)이 있으면 그것, 없으면 골판지 도형
+  const f = frame('props/stopped_clock'); if (f) { const h = r * 4.4; hd.smoothOn(x); x.drawImage(f.img, f.x, f.y, f.w, f.h, X - h / 2, Y - h / 2 - h * 0.05, h, h); return; }
+  x.fillStyle = rim; x.beginPath(); x.arc(X, Y, r + 5, 0, TAU); x.fill(); x.fillStyle = face; x.beginPath(); x.arc(X, Y, r, 0, TAU); x.fill();
+  x.strokeStyle = '#6b4a35'; x.lineCap = 'round'; x.lineWidth = 2; for (let i = 0; i < 12; i++) { const a = i / 12 * TAU, c = Math.sin(a), d = -Math.cos(a); x.beginPath(); x.moveTo(X + c * r * 0.78, Y + d * r * 0.78); x.lineTo(X + c * r * 0.9, Y + d * r * 0.9); x.stroke(); }
+  x.lineWidth = 3.5; x.beginPath(); x.moveTo(X, Y); x.lineTo(X + Math.sin(TAU * 5 / 12) * r * 0.5, Y - Math.cos(TAU * 5 / 12) * r * 0.5); x.stroke(); // 시침 5
+  x.lineWidth = 2.5; x.beginPath(); x.moveTo(X, Y); x.lineTo(X, Y - r * 0.74); x.stroke(); x.fillStyle = '#6b4a35'; x.beginPath(); x.arc(X, Y, 2.5, 0, TAU); x.fill(); // 분침 12
+}
+const silC = new Map();
+function owlShadow(x, X, Y, h, col) { // 납품 그림(props/owl_shadow)을 한 색 실루엣으로, 없으면 도형
+  const f = frame('props/owl_shadow'); if (f) { const k = col; let c = silC.get(k); if (!c || c.src !== f.img) { c = mk(f.w, f.h); const g = c.getContext('2d'); g.drawImage(f.img, f.x, f.y, f.w, f.h, 0, 0, f.w, f.h); g.globalCompositeOperation = 'source-in'; g.fillStyle = col; g.fillRect(0, 0, f.w, f.h); c.src = f.img; silC.set(k, c); } const s = h / f.h; x.drawImage(c, X - f.w * s / 2, Y - h / 2, f.w * s, h); return; }
+  const s = h / 100; x.fillStyle = col; x.beginPath(); x.ellipse(X, Y + 12 * s, 26 * s, 34 * s, 0, 0, TAU); x.fill(); x.beginPath(); x.ellipse(X, Y - 26 * s, 20 * s, 17 * s, 0, 0, TAU); x.fill();
+  for (const d of [-1, 1]) { x.beginPath(); x.moveTo(X + d * 8 * s, Y - 38 * s); x.lineTo(X + d * 18 * s, Y - 52 * s); x.lineTo(X + d * 19 * s, Y - 32 * s); x.fill(); }
+}
+function owlFlying(x, X, Y, r, flap) { // 날아가는 작은 부엉이 실루엣
+  x.fillStyle = '#4a4060'; x.beginPath(); x.ellipse(X, Y, r * 0.55, r * 0.42, 0, 0, TAU); x.fill(); x.beginPath(); x.arc(X - r * 0.5, Y - r * 0.2, r * 0.32, 0, TAU); x.fill();
+  for (const d of [-1, 1]) { x.beginPath(); x.moveTo(X - r * 0.2, Y - r * 0.1); x.quadraticCurveTo(X + r * 0.1, Y + d * r * (0.4 + flap * 0.6) - r * 0.6 * (d < 0 ? 1 : 0.2), X + r * 1.3, Y - r * 0.2 + flap * r * 0.5 * d); x.lineTo(X + r * 0.3, Y + r * 0.15); x.fill(); }
+}

@@ -1,0 +1,21 @@
+{
+  "image": "foreshadow_v2.png",
+  "scale": 2,
+  "note": "Subtle Ch1-4 background foreshadowing props (owl_shadow, stopped_clock). Standalone PNGs also provided in props/.",
+  "frames": {
+    "owl_shadow": {
+      "x": 0,
+      "y": 0,
+      "w": 256,
+      "h": 256,
+      "standalone": "props/owl_shadow.png"
+    },
+    "stopped_clock": {
+      "x": 256,
+      "y": 0,
+      "w": 256,
+      "h": 256,
+      "standalone": "props/stopped_clock.png"
+    }
+  }
+}

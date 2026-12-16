@@ -73,6 +73,8 @@ async function load() {
   if (has.has('sprites/kkukku_jump.json') && HD.jumpV !== vu('sprites/kkukku_jump.json')) jobs.push(getJm('sprites/kkukku_jump.json').then(async (j) => { const img = j && (await first('sprites/' + j.image)); if (img) { addSheet('kkukku_jump', img, j); HD.catJump = true; HD.jumpV = vu('sprites/kkukku_jump.json'); } }));
   // 2막 길동무 헝겊 쥐 찍자르 (sprites/companion_squeakzar.json, idle 4프레임) → 'companion' 시트
   if (has.has('sprites/companion_squeakzar.json') && HD.compV !== vu('sprites/companion_squeakzar.json')) jobs.push(getJm('sprites/companion_squeakzar.json').then(async (j) => { const img = j && (await first('sprites/' + j.image)); if (img) { addSheet('companion', img, j); HD.compV = vu('sprites/companion_squeakzar.json'); } }));
+  // 1~4장 복선 소품 (props/foreshadow_v2.json: owl_shadow·stopped_clock) → 'props' 시트. 없으면 view.foreshadow 가 도형으로 그린다
+  if (has.has('props/foreshadow_v2.json') && HD.propsV !== vu('props/foreshadow_v2.json')) jobs.push(getJm('props/foreshadow_v2.json').then(async (j) => { const img = j && (await first('props/' + j.image)); if (img) { addSheet('props', img, { ...j, anchor: [0.5, 0.5] }); HD.propsV = vu('props/foreshadow_v2.json'); } }));
   await Promise.allSettled(jobs); HD.ver++;
 }
 // 달리기는 이동 거리로 프레임을 넘겨 발이 미끄러지지 않게 한다

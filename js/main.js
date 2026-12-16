@@ -172,13 +172,13 @@ $('#pGo').onclick = resume; $('#pOut').onclick = toTitle; $('#pCp').onclick = ()
 const INTRO = [['bed', '햇살 좋은 오후, 꾸꾸와 집사는\n폭신한 꽃무늬 이불 위에서 스르르 낮잠에 들었다.', 'On a sunny afternoon, GGUGGGU and the butler\ndrifted into a nap on their fluffy flower blanket.'], ['grab', '그런데 꿈나라에서 쥐마왕 찍자르가 집사를 낚아챘다!\n“찍찍찍! 이 집사는 오늘부터 내 치즈 시종이다!”', 'But in dreamland, the Rat King snatched the butler!\n"Squeak squeak! This butler shall serve MY cheese!"'], ['leap', '알람이 울리면 꿈이 끝나 버린다. 남은 시간은 삼십 분.\n하지만 꿈속에서도 고양이 목숨은 아홉 개!', 'The dream ends when the alarm rings, in thirty minutes.\nBut a cat has nine lives, even in dreams!']];
 const MIRROR = [['mirror', '거울 연못 끝에서 그림자가 멈춰 섰다.\n그림자는 적이 아니었다. 겁이 나서 꾸꾸가 두고 온 용기였다.', 'At the edge of the mirror pond, the shadow stopped.\nIt was never an enemy. It was the courage GGUGGGU had left behind.'], ['mirror', '둘이 하나가 되자 발끝에 몽실몽실 구름이 피어났다.\n새 능력: 구름 도약 (공중에서 한 번 더 점프)', 'As they became one, little clouds puffed up under their paws.\nNew power: Cloud Leap (jump again in mid-air)']];
 const OUTRO = [['dawn', '찍자르가 펑 하고 사라지고, 꿈나라가 반짝이며 흩어졌다.\n“꾸꾸야, 네가 나를 구하러 와 준 거야?”', 'The Rat King went poof, and dreamland scattered into sparkles.\n"GGUGGGU... you came all this way for me?"'], ['bed', '따르릉! 눈을 떠 보니 아직 햇살 좋은 오후.\n꾸꾸는 집사 옆에서 세상에서 가장 큰 골골송을 불렀다.', "Riiing! They woke to the same sunny afternoon.\nGGUGGGU curled up by the butler and purred the world's loudest purr."]];
-// v2 컷신 대사: docs/STORY.md 2절 그대로 (TBC 는 1차 전용 임시 문구). 그림이 없으면 view.scene 이 단색 테마 배경을 그린다
+// v2 컷신 대사: docs/STORY.md 2절 그대로 (TBC 는 v2 1차 확정 문구). 그림이 없으면 view.scene 이 단색 테마 배경을 그린다
 const CLUE = [["clue", "시계가 멈춰 있다. 그 아래 깃털 하나.\n킁킁. 쥐 냄새가 아니다.", "The clock had stopped. Beneath it lay a feather.\nSniff, sniff. That is no rat."]];
 const THRONE = [["throne", "“찍! 돌아가, 고양이!\n집사는 아무한테도 못 줘. 아무한테도!”", "\"Squeak! Go home, cat!\nNobody gets the butler. NOBODY!\""]];
 const EMPTY = [["empty", "“바보야, 난 훔친 게 아니라 숨긴 거야!\n그 녀석이 벌써 데려갔잖아…”", "\"Silly cat, I was HIDING the butler!\nAnd now he's taken them...\""]];
 const OWL = [["owl", "“이제 알람은 울리지 않는다.\n이 빛이 꺼지면 집사는 영영 깨지 못하리.” 째깍, 시계가 멈췄다.", "\"No alarm shall ever ring again.\nWhen this light fades, the butler sleeps forever.\" Tick. The clock stopped."]];
 const UNDER = [["under", "“여긴 네가 잃어버린 것들의 숲이야. 나도 그중 하나고.\n빛이 꺼지기 전에 알람을 다시 울리자. 나 태워 줄 거지?”", "\"These woods are full of things you lost. Like me.\nLet's ring that alarm before the light goes out. Give me a ride?\""]];
-const TBC = [['spring', '반짝이는 태엽을 손에 넣었다! (알람 조각 1/4)', 'You got the shiny Clockwork Spring! (Alarm piece 1/4)'], ['tbc', '다음 이야기는 준비 중', 'To be continued']];
+const TBC = [['spring', '먼지 속에서 알람의 태엽을 찾았다! (알람 조각 1/4)\n“찍! 이제 셋 남았어. 다음은 맛있는 냄새가 나는 쪽이야!”', 'You found the alarm\'s spring in the dust! (Alarm piece 1/4)\n"Squeak! Three to go. Follow that yummy smell!"'], ['tbc', '집사의 빛은 아직 꺼지지 않았다.\n7장 ‘달빛 부엌’에서 이어집니다. 조금만 기다려 주세요!', 'The butler\'s light is still glowing.\nTo be continued in Chapter 7: Moonlit Kitchen. See you soon!']]; // tbc 카드는 7장이 나오면 지운다
 const SCENE_SFX = { grab: 'boss', throne: 'boss', spring: 'gold' };
 let st = null;
 // keep: 월드를 지우지 않고 잠깐 멈춘 채 컷신을 틀었다가 그대로 이어 간다 (보스방 입장 등)
@@ -271,7 +271,7 @@ $('#cNext').onclick = () => { sfx('ok'); if (ci + 1 >= LAST) return story(TBC, t
 function ending() { mode = 'ending'; st = null; music('ending'); save.done = true; $('#secret').hidden = !perk('ten'); const t = isRun && save.run ? save.run.time : 0; if (isRun) save.run = null; store(); $('#endStat').textContent = t ? L(`모험을 마치는 데 ${fmtTime(t)} 걸렸습니다.`, `Your adventure took ${fmtTime(t)}.`) : ''; show('ending'); purr(3); }
 $('#eOut').onclick = toTitle; $('#tOut').onclick = toTitle; $('#tMore').onclick = () => { if (save.run.act2) purr(1.6); save.run.limit += 900; store(); resume(); };
 // 시간 종료 화면: 2막은 '집사의 빛' 문구 (1막 문구는 index.html 그대로)
-const TU = { h: ['따르릉! 알람이 울린다…', 'Riiing! The alarm…', '집사의 빛이 깜빡인다…', "The butler's light is fading…"], p: ['꿈에서 깰 시간이지만, 아직 집사를 못 구했다!', 'Time to wake up, but the butler still needs you!', '꾸꾸가 골골송을 부르면 빛이 다시 살아날지도 몰라.', 'Maybe a purr from GGUGGGU can make it glow again.'], b: ['앞발로 알람 끄기 (+15분)', 'Paw the snooze button (+15 min)', '골골송으로 빛 살리기 (+15분)', 'Purr to keep it glowing (+15 min)'] };
+const TU = { h: ['따르릉! 알람이 울린다…', 'Riiing! The alarm…', '집사의 빛이 깜빡인다…', "The butler's light is fading…"], p: ['꿈에서 깰 시간이지만, 아직 집사를 못 구했다!', 'Time to wake up, but the butler still needs you!', '아직 알람을 울리지 못했다. 하지만 꾸꾸에게는 세상에서 가장 따뜻한 골골송이 있다.', 'The alarm is still silent. But GGUGGGU has the warmest purr in the world.'], b: ['앞발로 알람 끄기 (+15분)', 'Paw the snooze button (+15 min)', '골골송으로 빛 살리기 (+15분)', 'Purr to keep it glowing (+15 min)'] };
 function timeUp() { const a = save.run && save.run.act2 ? 2 : 0; for (const [k, sel] of [['h', '#timeup h2'], ['p', '#timeup p'], ['b', '#tMore']]) { const e = $(sel); e.dataset.ko = TU[k][a]; e.dataset.en = TU[k][a + 1]; e.textContent = L(TU[k][a], TU[k][a + 1]); } show('timeup'); }
 
 // ───────── HUD ─────────

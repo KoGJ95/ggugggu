@@ -62,14 +62,18 @@
 "ui/ch6_icons.json",
 "ui/ch6_icons.png",
 "ui/ui_hud.json",
-"ui/ui_hud.png"
+"ui/ui_hud.png",
+"props/foreshadow_v2.json",
+"props/foreshadow_v2.png",
+"props/owl_shadow.png",
+"props/stopped_clock.png"
 ],
 "v": {
-"cutscenes/bed.jpg": 97383885,
-"cutscenes/bed.webp": 97383885,
+"cutscenes/bed.jpg": 97387297,
+"cutscenes/bed.webp": 97387297,
 "cutscenes/bed_orig.jpg": 97383834,
-"cutscenes/clue.jpg": 97384584,
-"cutscenes/clue.webp": 97384584,
+"cutscenes/clue.jpg": 97387296,
+"cutscenes/clue.webp": 97387296,
 "cutscenes/dawn.jpg": 97367078,
 "cutscenes/dawn.webp": 97367078,
 "cutscenes/empty.jpg": 97384584,
@@ -81,8 +85,8 @@
 "cutscenes/manifest.json": 97384585,
 "cutscenes/mirror.jpg": 97353817,
 "cutscenes/mirror.webp": 97353817,
-"cutscenes/owl.jpg": 97384638,
-"cutscenes/owl.webp": 97384638,
+"cutscenes/owl.jpg": 97387297,
+"cutscenes/owl.webp": 97387297,
 "cutscenes/throne.jpg": 97384584,
 "cutscenes/throne.webp": 97384584,
 "cutscenes/under.jpg": 97384585,
@@ -127,6 +131,10 @@
 "ui/ch6_icons.json": 97384295,
 "ui/ch6_icons.png": 97384295,
 "ui/ui_hud.json": 97352496,
-"ui/ui_hud.png": 97352496
+"ui/ui_hud.png": 97352496,
+"props/foreshadow_v2.json": 97384299,
+"props/foreshadow_v2.png": 97387402,
+"props/owl_shadow.png": 97384299,
+"props/stopped_clock.png": 97387402
 }
 }
