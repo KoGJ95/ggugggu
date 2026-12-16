@@ -17,7 +17,7 @@ const ENEMY = {
   bunny: { w: 30, h: 30, hp: 3 }, // 먼지토끼: 냥펀치에 둘로 갈라진다 (대시·내려찍기·패링 뒤에는 한 번에 흩어짐)
   bun: { w: 20, h: 20, hp: 1 }, // 갈라진 작은 먼지토끼
   crab: { w: 40, h: 40, hp: 4, spd: 55 }, // 7장 주전자 소라게: 옆·뒤는 단단(깡!), 뚜껑 위 내려찍기나 김을 패링해 뚜껑이 열렸을 때만 맞는다
-  crow: { w: 34, h: 26, hp: 4 }, // 8장 집게까마귀: 높이 맴돌다 예고 뒤 급강하. 패링하면 땅에 떨어져 휘청(2배 피해)
+  crow: { w: 34, h: 26, hp: 8, hpEz: 4, stunCap: 4 }, // 8장 집게까마귀: 높이 맴돌다 예고 뒤 급강하. 패링하면 땅에 떨어져 휘청(2배 피해). 보통 체력 8·한 번 휘청일 때 최대 4피해, 이야기 모드 체력 4
 };
 // 7장 김 기둥: 주기 P초 = ON초 솟음 + 쉼, 솟기 WARN초 전 보글보글 예고. 상태는 s.t+위상으로만 계산(되감기·방석 저장과 같게)
 export const STEAM = { P: 3.0, ON: 1.6, ON_EZ: 2.2, WARN: 0.5, HW: 34, V: 420 };
@@ -95,7 +95,7 @@ export class World {
       } else if (c in CH2EN && !this.opt.noEnemies) {
         const k = CH2EN[c], d = ENEMY[k];
         const fly = k === 'crow' ? by - T * 4.5 : k === 'bat' ? by - 20 : by; // 집게까마귀는 땅에서 4.5칸 위에서 맴돈다
-        ents.push({ k, x: cx, y: fly, hx: cx, hy: k === 'crow' ? fly : by - 20, vx: 0, vy: 0, dir: -1, hp: d.hp, st: k === 'boss' ? 'sleep' : 'patrol', t: 0, cd: 0.6, n: 0, gone: 0, hit: 0, ...(c === 'Q' ? { gk: 1 } : {}) }); // Q: 문지기형 칼쥐
+        ents.push({ k, x: cx, y: fly, hx: cx, hy: k === 'crow' ? fly : by - 20, vx: 0, vy: 0, dir: -1, hp: this.opt.easy && d.hpEz ? d.hpEz : d.hp, st: k === 'boss' ? 'sleep' : 'patrol', t: 0, cd: 0.6, n: 0, gone: 0, hit: 0, ...(c === 'Q' ? { gk: 1 } : {}) }); // Q: 문지기형 칼쥐
       }
     }
     for (const g of ents) if (g.k === 'gate' && g.arena && (this.gatesMeta[g.id] || {}).keeper) for (const e of ents) if (e.k === 'rat' && e.x >= g.arena[0] && e.x <= g.arena[1]) e.gk = 1;
@@ -592,7 +592,13 @@ export class World {
       this.emit('block', e.x - dir * 18, e.y - 28); p.vx = -dir * 180; p.atk = 0; e.cd = Math.min(e.cd, 0.1); e.st = 'guard'; e.t = 0; return;
     }
     const crit = e.st === 'stun';
-    e.hp -= crit ? dmg * 2 : dmg;
+    let dealt = crit ? dmg * 2 : dmg;
+    if (e.k === 'crow' && crit && !this.opt.easy) { // 보통 모드 집게까마귀: 한 번 휘청일 때 받는 피해는 stunCap까지. 다 차면 0.6초 쉬고 다시 날아오른다
+      dealt = Math.min(dealt, Math.max(0, d.stunCap - (e.sd || 0)));
+      if (dealt <= 0) { this.emit('clang', e.x - dir * 14, e.y - 13); p.vx = -dir * 180; p.atk = 0; return; }
+      e.sd = (e.sd || 0) + dealt; if (e.sd >= d.stunCap) e.t = Math.max(e.t, DIVE.STUN - 0.6);
+    }
+    e.hp -= dealt;
     this.emit('hit', e.x - dir * 8, e.y - d.h * 0.55, { crit, dir, big: dmg > 1 });
     if (e.hp <= 0) {
       e.st = 'dead'; e.t = 0; e.vx = dir * 190; e.vy = -260; s.kills++; this.emit('kill', e.x, e.y - d.h / 2, { k: e.k });
@@ -617,13 +623,14 @@ export class World {
     if (!proj) {
       p.vx = -dir * 220; p.atk = 0;
       if (s.t - (e.blT || -9) > 2) e.bl = 0; e.blT = s.t; e.bl = (e.bl || 0) + 1;
-      if (e.bl >= 3 && !['puffw', 'puff', 'wind', 'steam'].includes(e.st)) { e.bl = 0; e.st = 'puffw'; e.t = 0; e.vx = 0; this.emit('puffwarn', e.x, e.y - 30); }
+      if (e.bl >= 3 && this.opt.easy && !['puffw', 'puff', 'wind', 'steam'].includes(e.st)) { e.bl = 0; e.st = 'open'; e.t = 0; e.vx = 0; this.emit('lid', e.x, e.y - d.h); } // 이야기 모드: 3번 막히면 김 대신 뚜껑이 열린다 (OPEN_EZ초)
+      else if (e.bl >= 3 && !['puffw', 'puff', 'wind', 'steam'].includes(e.st)) { e.bl = 0; e.st = 'puffw'; e.t = 0; e.vx = 0; this.emit('puffwarn', e.x, e.y - 30); }
     }
     return null;
   }
   // 집게까마귀: 급강하 중에는 냥펀치가 통하지 않는다. 땅에 떨어져 휘청(stun, 2배)·부리가 박힘(stuck)은 보통, 맴돌 때는 1피해
   crowGuard(e, dmg, proj) {
-    if (e.st === 'dive') { if (!proj) this.emit('whiff', e.x, e.y - 13); return null; }
+    if (e.st === 'dive') { if (!proj && this.opt.easy) { this.crowDrop(e); this.emit('parry', e.x, e.y - 13); return null; } if (!proj) this.emit('whiff', e.x, e.y - 13); return null; } // 이야기 모드: 급강하 중 냥펀치가 닿으면 패링처럼 떨어뜨린다
     if (e.st === 'stun' || e.st === 'stuck') return dmg;
     return 1;
   }
@@ -704,7 +711,7 @@ export class World {
     }
   }
   crowDrop(e) { // 패링: 땅으로 떨어진다. 낭떠러지 위면 가장 가까운 발판 위로
-    e.st = 'stun'; e.t = 0; e.vx = 0; e.vy = -120; e.n = 0;
+    e.st = 'stun'; e.t = 0; e.vx = 0; e.vy = -120; e.n = 0; e.sd = 0;
     if (this.groundBelow(e.x, e.y, 10) == null) {
       let best = null;
       for (let k = 1; k <= 8 && best === null; k++) for (const sd of [-1, 1]) { const x = e.x + sd * k * T; if (this.groundBelow(x, e.y, 10) != null && !this.solidPx(x, e.y - 13)) { best = x; break; } }
