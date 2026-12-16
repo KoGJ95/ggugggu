@@ -1,6 +1,6 @@
 // 안 B(손그림 HD 2x) 그리기: 컷신, 패럴랙스 배경, 지형 타일, 아이콘, 꾸꾸 스프라이트.
 // 모두 에셋이 있을 때만 그리고 true 를 돌려준다 → false 면 부르는 쪽이 기존 코드 그림으로 그린다.
-import { HD, frame, anim } from './sheets.js';
+import { HD, frame, anim, dress, look, CATX } from './sheets.js';
 import { Animator } from './anim.js';
 import { Squash } from './motion.js';
 import { clamp, lerp, smooth } from '../util.js';
@@ -101,9 +101,17 @@ const WALL_DY = 24;
 // 스크래처 꼭대기 끌어올리기(mantle) 프레임에서 꼭대기 윗면(p.cy)에 닿는 발의 그림 속 y(192px 칸): mantle_0 = 윗면을 짚은 앞발 밑, mantle_1 = 윗면을 딛는 뒷발 밑.
 // 발바닥 앵커(0.92 = 177px)보다 한참 위라 그대로 그리면 공중에 뜬다 → 이 발이 윗면에 오도록 세로 위치를 맞춘다
 const MANTLE_FOOT = { mantle_0: 87, mantle_1: 163 };
+// 옷 소품(리본·잠옷 모자·안대·선글라스·왕관): 납품 소품 시트(wardrobe/<hat>_<side|front>, slot = hat|eye, scale)를
+// 프레임별 기준점(kkukku_anchors.json: [x, y, rotDeg, scale], 프레임 왼쪽 위 기준 px)에 붙인다. 시트 그리기와 같은 변환 안에서 부른다
+export function wear(x, f, fit) {
+  if (!CATX.wardrobe) return; const hat = look(fit).hat, a = hat && CATX.anchors[f.sheet + '/' + f.name]; if (!a) return;
+  const nm = hat + '_' + (a.facing === 'front' ? 'front' : 'side'), pf = frame('wardrobe/' + nm), pt = pf && a[CATX.props[nm]?.slot === 'eye' ? 'eye' : 'hat']; if (!pt) return;
+  const k = (pt[3] ?? 1) * (CATX.props[nm]?.scale ?? 1);
+  x.save(); x.translate(pt[0] - f.px, pt[1] - f.py); x.rotate(((pt[2] || 0) * Math.PI) / 180); x.scale(k, k); x.drawImage(pf.img, pf.x, pf.y, pf.w, pf.h, -pf.px, -pf.py, pf.w, pf.h); x.restore();
+}
 export class CatSprite {
   // sheet: 'kkukku'(게임) 또는 'kkukku_title'(타이틀 정면 앉기)
-  constructor(sheet = 'kkukku') { this.sheet = sheet; this.an = new Animator(sheet, FB); this.sq = new Squash(); this.clip = 'idle'; this.tilt = 0; this.jt = 9; this.lt = 9; this.dj = 0; this.jp = null; this.pst = 'n'; }
+  constructor(sheet = 'kkukku') { this.sheet = sheet; this.fit = null; /* 입은 옷 (rig.js OUTFITS 항목) */ this.an = new Animator(sheet, FB); this.sq = new Squash(); this.clip = 'idle'; this.tilt = 0; this.jt = 9; this.lt = 9; this.dj = 0; this.jp = null; this.pst = 'n'; }
   get ready() { return this.sheet === 'kkukku' ? !!HD.cat : !!HD.catTitle; }
   // 플레이어(또는 연출용 {pose}) 상태로 클립을 고른다
   update(p, dt) {
@@ -174,10 +182,10 @@ export class CatSprite {
     // 오르기 시트: 발바닥이 그림 폭의 wallAnchorX 에 있어 벽(p.x + side·HW)에 바짝 붙도록 옮기고, 벽이 왼쪽이면 좌우 반전. 꼭대기를 넘으며 서서히 원래 자리로
     if (f.wall != null && p.side) { const ov = p.st === 'climb' ? clamp(((p.ct || 0) - 0.45) / 0.55, 0, 1) : 0; dir = p.side; X += p.side * (15 /* PH.HW */ - (f.wall - 0.5) * f.w * sc) * (1 - ov); if (p.st === 'cling') Y += WALL_DY * k; else if (MANTLE_FOOT[f.name] != null && p.cy != null) Y = p.cy - (MANTLE_FOOT[f.name] - f.py) * sc; } // 꼭대기 넘기: 짚은 발이 윗면에 닿게
     x.save(); x.globalAlpha = alpha; x.translate(X + (sq.ox || 0) * dir * k, Y);
-    if (wall) { x.translate(0, -26 * k); x.rotate(-Math.PI / 2 * dir); x.scale(dir * sc, sc); x.drawImage(f.img, f.x, f.y, f.w, f.h, -f.w / 2, -f.h * 0.55, f.w, f.h); } // 매달리기 그림이 아직 없으면 점프 자세를 벽 쪽으로 세운다
+    if (wall) { x.translate(0, -26 * k); x.rotate(-Math.PI / 2 * dir); x.scale(dir * sc, sc); x.drawImage(dress(f.img, this.fit), f.x, f.y, f.w, f.h, -f.w / 2, -f.h * 0.55, f.w, f.h); } // 매달리기 그림이 아직 없으면 점프 자세를 벽 쪽으로 세운다
     else {
       let r = this.tilt; if (this.clip === 'hurt' && real !== 'hurt') r -= 0.22 * dir; if (this.clip === 'die') r -= Math.min(1.2, (p.dead || 0) * 3) * dir;
-      x.rotate(r); x.scale(dir * sq.sx * sc, sq.sy * sc); x.drawImage(f.img, f.x, f.y, f.w, f.h, -f.px, -f.py, f.w, f.h);
+      x.rotate(r); x.scale(dir * sq.sx * sc, sq.sy * sc); x.drawImage(dress(f.img, this.fit), f.x, f.y, f.w, f.h, -f.px, -f.py, f.w, f.h); wear(x, f, this.fit);
     }
     x.restore(); return true;
   }

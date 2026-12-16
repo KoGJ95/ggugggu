@@ -159,14 +159,15 @@ export class CatRig {
     if (c.sit > 0.3) { ctx.save(); ctx.globalAlpha = 1; ell(ctx, c.hx + 3, Math.min(-9, c.hy + 2), 11.5 * c.sit, 9.5, F.fur); ctx.strokeStyle = F.dark; ctx.lineWidth = 1.8; for (let i = 0; i < 3; i++) { ctx.globalAlpha = 0.55; ctx.beginPath(); ctx.arc(c.hx + 5, c.hy + 5, 4 + i * 3.1, Math.PI * 1.05, Math.PI * 1.6); ctx.stroke(); } ctx.globalAlpha = 1; ell(ctx, c.hnx + 5, -2.6, 6.5, 2.8, F.white); ctx.restore(); }
     else leg(ha[0], ha[1], c.hnx, c.hny, false, false);
     leg(fa[0], fa[1], c.fnx, c.fny, true, false);
-    // 목도리
+    // 삼각 반다나 (손그림 꾸꾸와 같은 차림: 목에 두른 띠 + 가슴 쪽으로 늘어진 삼각 천, 뒤로 짧은 매듭)
     if (fit.scarf && !sh) {
-      const bx = lerp(c.sx, c.dx, 0.5), by = lerp(c.sy, c.dy, 0.48), an = Math.atan2(c.dy - c.sy, c.dx - c.sx);
-      const L = 4 + this.scv * 3, P = [[bx - 7, by - 2, 2.6]]; let a = Math.PI * 0.62 + this.scv * 0.85, x = bx - 7, y = by - 2;
-      for (let i = 0; i < 5; i++) { a += Math.sin(t * (5 + this.scv * 8) - i) * 0.17; x += Math.cos(a) * L; y += Math.sin(a) * L; if (c.sy > -14) y = Math.min(y, -3); P.push([x, y, 2.9 + i * 0.35]); }
-      if (c.sy < -15) fillChain(ctx, P, fit.scarf2, 3);
-      ctx.save(); ctx.translate(bx, by); ctx.rotate(an + Math.PI / 2); ell(ctx, 0, 1, 12, 4.8, fit.scarf2); ell(ctx, 0.5, 0, 11.6, 4, fit.scarf); ctx.restore();
-      ell(ctx, bx + 7.5, by + 6.5, 3, 3, '#f7cf54'); ell(ctx, bx + 6.7, by + 5.6, 1, 1, '#fff6c8'); ctx.fillStyle = '#6b4a10'; ctx.fillRect(bx + 7, by + 7.4, 1.2, 1.8);
+      const bx = lerp(c.sx, c.dx, 0.5), by = lerp(c.sy, c.dy, 0.48), an = Math.atan2(c.dy - c.sy, c.dx - c.sx), fl = Math.sin(t * (4 + this.scv * 8)) * (0.6 + this.scv * 1.4);
+      ctx.save(); ctx.translate(bx, by); ctx.rotate(an + Math.PI / 2);
+      ctx.fillStyle = fit.scarf2; ctx.beginPath(); ctx.moveTo(-10.5, -1); ctx.lineTo(-15 - this.scv * 3, -4 + fl); ctx.lineTo(-14 - this.scv * 3, 1.5 + fl); ctx.closePath(); ctx.fill(); // 뒤 매듭 끝
+      ell(ctx, 0, 1, 11.4, 3.6, fit.scarf2); ell(ctx, 0.5, 0, 11, 2.9, fit.scarf);
+      ctx.fillStyle = fit.scarf2; ctx.beginPath(); ctx.moveTo(-1, 2); ctx.lineTo(11.5, 1.6); ctx.quadraticCurveTo(9, 7, 5.2 + fl * 0.4, 12.5); ctx.quadraticCurveTo(1, 7, -1, 2); ctx.fill();
+      ctx.fillStyle = fit.scarf; ctx.beginPath(); ctx.moveTo(0, 1.6); ctx.lineTo(10.5, 1.3); ctx.quadraticCurveTo(8.2, 6.2, 5 + fl * 0.4, 11); ctx.quadraticCurveTo(1.6, 6.2, 0, 1.6); ctx.fill();
+      ctx.restore();
     }
     this.head(ctx, F, fit, sh);
     ctx.restore();

@@ -6,8 +6,8 @@ import { OUTFITS, CatRig } from './rig.js';
 import { THEMES, paintSky, paintLayers, LAYER } from './art.js';
 import { initAudio, setVolume, sfx, music, setIntense, duck, suspend, purr, audioState } from './audio.js';
 import { clamp, fmtTime, fmtTimeMs, lerp } from './util.js';
-import { HD, coreReady } from './hd/sheets.js';
-import { iconCss } from './hd/draw.js';
+import { HD, coreReady, dressReady } from './hd/sheets.js';
+import { iconCss, CatSprite } from './hd/draw.js';
 
 const $ = (s) => document.querySelector(s), $$ = (s) => [...document.querySelectorAll(s)];
 const LIMIT = 1800, LIMIT2 = 2400, LIVES = 9, KEY = 'kkukku-save-1', LAST = LEVELS.length, ACT2 = 5; // ACT2: 2막 첫 장(6장)의 인덱스
@@ -157,10 +157,17 @@ function chapterPanel() {
   const box = $('#chList'); box.textContent = '';
   LEVELS.forEach((l, i) => { const n = i + 1, b = document.createElement('button'), open = n <= save.open, im = document.createElement('i'), sp = document.createElement('span'), sm = document.createElement('small'), best = save.best[n]; b.className = 'ch'; b.disabled = !open; im.style.backgroundImage = `url(${thumb(l.theme)})`; sp.textContent = open ? `${n}. ${L(l.ko, l.en)}` : `${n}. ???`; const em = document.createElement('em'); em.textContent = best ? `${best.rank} ` : ''; sm.append(em, best ? fmtTimeMs(best.time) : open ? L('기록 없음', 'No record') : L('잠김', 'Locked')); const tot = [...l.map.join('')].filter((c) => c === 'G').length; if (open && tot) { const s2 = document.createElement('small'); s2.textContent = L(`황금 츄르 ${(save.goldIds[n] || []).length}/${tot}`, `Golden churu ${(save.goldIds[n] || []).length}/${tot}`); sp.append(sm, s2); } else sp.append(sm); if (open) { const s3 = document.createElement('small'), k = (save.stamps[n] || []).length; s3.textContent = L(`도장 ${k}/3`, `Stamps ${k}/3`); sp.append(s3); } b.append(im, sp); b.onclick = () => { sfx('ok'); isRun = false; enterChapter(i); }; box.append(b); });
 }
+function fitPreview(x, f) {
+  x.setTransform(1, 0, 0, 1, 0, 0); x.clearRect(0, 0, x.canvas.width, x.canvas.height); const pose = { pose: 'sit', g: 1 };
+  if (HD.catTitle) { const cs = new CatSprite('kkukku_title'); cs.fit = f; cs.update(pose, 0.016); x.imageSmoothingEnabled = true; if (cs.draw(x, pose, 135, 177, 1, 1, 1.18)) return; }
+  x.translate(128, 172); x.scale(2.45, 2.45); const r = new CatRig(); r.t = 2; r.blink = 9; r.update({ st: 'n', g: 1, vx: 0, vy: 0, pose: 'sit' }, 0.016); r.draw(x, { outfit: f });
+}
 function wardrobePanel() {
   $('#wallet').textContent = L(`모은 방울 ${save.bells}개`, `${save.bells} bells`); const box = $('#fits'); box.textContent = '';
-  for (const f of OUTFITS) { if (f.secret && !save.owned.includes(f.id)) continue; const b = document.createElement('button'), c = document.createElement('canvas'), own = save.owned.includes(f.id), on = save.outfit === f.id, sm = document.createElement('small'); b.className = 'fit' + (on ? ' on' : ''); b.dataset.id = f.id; c.width = 270; c.height = 180; const x = c.getContext('2d'); x.translate(128, 172); x.scale(2.45, 2.45); const r = new CatRig(); r.t = 2; r.blink = 9; r.update({ st: 'n', g: 1, vx: 0, vy: 0, pose: 'sit' }, 0.016); r.draw(x, { outfit: f }); sm.textContent = on ? L('입는 중', 'Wearing') : own ? L('입기', 'Wear') : L(`방울 ${price(f)}개`, `${price(f)} bells`); b.append(c, L(f.ko, f.en), document.createElement('br'), sm);
+  const draws = []; // 미리보기: 손그림 정면 앉기(옷 입힘), 없으면 코드 그림. 옷 마스크를 다 받으면 한 번 더 그린다
+  for (const f of OUTFITS) { if (f.secret && !save.owned.includes(f.id)) continue; const b = document.createElement('button'), c = document.createElement('canvas'), own = save.owned.includes(f.id), on = save.outfit === f.id, sm = document.createElement('small'); b.className = 'fit' + (on ? ' on' : ''); b.dataset.id = f.id; c.width = 270; c.height = 180; const x = c.getContext('2d'); draws.push(() => fitPreview(x, f)); sm.textContent = on ? L('입는 중', 'Wearing') : own ? L('입기', 'Wear') : L(`방울 ${price(f)}개`, `${price(f)} bells`); b.append(c, L(f.ko, f.en), document.createElement('br'), sm);
     b.onclick = () => { if (!own) { if (save.bells < price(f)) { sfx('no'); sm.textContent = L(`${price(f) - save.bells}개 부족`, `${price(f) - save.bells} short`); return; } save.bells -= price(f); save.owned.push(f.id); sfx('gold'); } else sfx('ok'); save.outfit = f.id; view.outfit = f; store(); wardrobePanel(); $(`#fits [data-id=${f.id}]`).focus(); }; box.append(b); }
+  draws.forEach((d) => d()); if (HD.catTitle) dressReady(OUTFITS, 'kkukku_title').then(() => { if (!$('#wardrobe').hidden) draws.forEach((d) => d()); });
 }
 async function rankPanel(n) {
   const t = $('#rkTabs'), l = $('#rkList'); t.textContent = ''; LEVELS.forEach((q, i) => { const b = document.createElement('button'); b.textContent = L(`${i + 1}장`, `Ch.${i + 1}`); b.className = i + 1 === n ? 'on' : ''; b.onclick = () => { sfx('ui'); rankPanel(i + 1); }; t.append(b); }); l.textContent = '';
