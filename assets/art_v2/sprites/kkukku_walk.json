@@ -1,0 +1,62 @@
+{
+  "image": "kkukku_walk.png",
+  "scale": 2,
+  "facing": "right",
+  "anchor": [
+    0.5,
+    0.92
+  ],
+  "note": "100% B3-identical 6-frame 4-beat lateral feline walk cycle built directly from B3_kkukku_sheet.",
+  "frames": {
+    "walk_0": {
+      "x": 0,
+      "y": 0,
+      "w": 192,
+      "h": 192
+    },
+    "walk_1": {
+      "x": 192,
+      "y": 0,
+      "w": 192,
+      "h": 192
+    },
+    "walk_2": {
+      "x": 384,
+      "y": 0,
+      "w": 192,
+      "h": 192
+    },
+    "walk_3": {
+      "x": 576,
+      "y": 0,
+      "w": 192,
+      "h": 192
+    },
+    "walk_4": {
+      "x": 768,
+      "y": 0,
+      "w": 192,
+      "h": 192
+    },
+    "walk_5": {
+      "x": 960,
+      "y": 0,
+      "w": 192,
+      "h": 192
+    }
+  },
+  "animations": {
+    "walk": {
+      "frames": [
+        "walk_0",
+        "walk_1",
+        "walk_2",
+        "walk_3",
+        "walk_4",
+        "walk_5"
+      ],
+      "fps": 10,
+      "loop": true
+    }
+  }
+}

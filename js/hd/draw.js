@@ -80,15 +80,22 @@ function catClip(p) {
   if (p.hurt > 0) return 'hurt'; if (p.dT > 0) return 'dash'; if (p.atk) return p.atk === 4 ? 'air_spin' : 'claw_' + p.atk;
   if (p.gT >= 0) return 'guard'; if (!p.g) return p.vy < 0 ? 'jump_up' : 'jump_fall';
   const sp = Math.abs(p.vx); if (sp > 130) return 'run'; if (sp > 8) return 'walk'; if (p.land > 0.06) return 'land';
-  return p.idle > 12 ? 'sleep' : p.idle > 4 ? 'sit' : 'idle';
+  return p.idle > REST.LIE ? 'sleep' : p.idle > REST.SIT ? 'sit' : 'idle';
 }
+// 대기(입력 없이 땅에 서 있는 시간 p.idle, 입력·공중·피격 넉백이면 world 가 0 으로 되돌린다): 앉기 → 엎드리기(lie_down 한 번) → 잠(sleep 루프). zzz 는 잠 루프부터
+export const REST = { SIT: 4, LIE: 12 };
+// 걷기·달리기 판단 (kkukku_walk 시트가 있을 때만, 표시 전용 — 이동 속도·물리는 그대로):
+// 살금살금(p.walk: 터치 스틱 살짝·Shift·패드 반쯤) = 걷기. 그 밖에는 |vx| 로 — RUN_ON 이상 달리기, RUN_OFF 이하 걷기, 사이는 직전 판단 유지.
+// 판단이 바뀌어도 HOLD 초 이어져야 그림을 바꾼다(떨림 방지) → 키보드는 출발 첫 걸음(가속 구간)이 걷기로 보이고 곧 달리기, 멈출 때는 달리기 그대로 선다.
+// 걷기 프레임은 걸은 거리로 넘긴다(STRIDE px 에 한 주기 = 살금살금 92px/s × 10fps 6프레임) → 발이 미끄러져 보이지 않는다
+const GAIT = { RUN_ON: 200, RUN_OFF: 120, HOLD: 0.12, STRIDE: 55 };
 // 시트에 없는 클립은 가까운 동작으로 (안 B 시트 이름: idle·run·jump·cling·attack·hurt, 스타터는 sit·idle·run·jump)
 const FB = { die: 'hurt', hurt: 'idle', hang: 'cling', climb: 'cling', cling: 'jump', dash: 'run', claw_1: 'attack', claw_2: 'attack', claw_3: 'attack', air_spin: 'attack', attack: 'run', guard: 'idle', jump_up: 'jump', jump_fall: 'jump', jump: 'run', walk: 'run', land: 'idle', sleep: 'sit', sit: 'idle' };
 const has = (n) => !!frame('kkukku/' + n);
 // 시트별 그리기 보정 배율 (표시 전용, 히트박스·물리 무관): 머리 크기가 기본 시트(kkukku.png)와 다르게 납품되면 여기서 맞춘다.
 // 2026-12-16 실측(192px 칸, 머리 = 뒤통수~코끝): kkukku 45, 보정판 kkukku_jump 47~53, kkukku_climb 48~51 / 실루엣 면적 √비 0.97·0.98 → 이미 맞아서 1.
 // (보정 전 점프 시트는 머리 ≈0.91·몸통 두께 ≈0.73 이라 1.1 이 필요했다)
-const SHEET_K = { kkukku_jump: 1, kkukku_climb: 1 };
+const SHEET_K = { kkukku_jump: 1, kkukku_climb: 1, kkukku_walk: 1, kkukku_sleep: 1 };
 // 스크래처 벽 오르기 그림은 세로로 긴 고양이(머리~꼬리 90px)라 발바닥 기준이면 몸통이 히트박스(34px)보다 한참 위에 뜬다 → 이만큼 내려 몸통 가운데를 히트박스에 맞춘다(꼬리는 아래로 늘어짐)
 const WALL_DY = 24;
 // 스크래처 꼭대기 끌어올리기(mantle) 프레임에서 꼭대기 윗면(p.cy)에 닿는 발의 그림 속 y(192px 칸): mantle_0 = 윗면을 짚은 앞발 밑, mantle_1 = 윗면을 딛는 뒷발 밑.
@@ -100,9 +107,9 @@ export class CatSprite {
   get ready() { return this.sheet === 'kkukku' ? !!HD.cat : !!HD.catTitle; }
   // 플레이어(또는 연출용 {pose}) 상태로 클립을 고른다
   update(p, dt) {
-    if (!this.ready) return; const c = (this.clip = catClip(p)); this.an.play(c, c.startsWith('claw') && c !== this.an.name);
+    if (!this.ready) return; let c = catClip(p); if (HD.catWalk && this.sheet === 'kkukku' && !p.pose && (c === 'walk' || c === 'run')) c = this.gait(p, dt); else this.gm = null; this.clip = c; this.an.play(c, c.startsWith('claw') && c !== this.an.name);
     this.an.update(dt, { dist: p.dist || 0 }); this.sq.update(dt);
-    this.jt += dt; this.lt += dt; if (this.pst === 'climb' && p.st !== 'climb') this.lt = 0; this.pst = p.st; this.jp = this.jumpPose(p, c);
+    this.jt += dt; this.lt += dt; if (this.pst === 'climb' && p.st !== 'climb') this.lt = 0; this.pst = p.st; this.asleep = !HD.catSleep && p.idle > REST.LIE; this.jp = this.jumpPose(p, c) || this.restPose(p, c);
     const want = !p.g && !p.st?.match?.(/hang|climb|cling/) && !p.pose ? clamp((p.vy || 0) / 1400, -0.22, 0.22) * (p.dir || 1) * (this.jp ? 0.4 : 1) : 0; this.tilt = lerp(this.tilt, want, 1 - Math.exp(-dt * 12));
   }
   // 고양이 점프 (kkukku_jump 시트가 있을 때만, 표시 전용 — 물리·판정은 그대로):
@@ -118,6 +125,22 @@ export class CatSprite {
       return J(vy < -280 ? 'launch_0' : vy < -100 ? 'air_up_0' : vy <= 120 ? 'air_peak_0' : 'air_fall_0');
     }
     if (p.g && this.lt < 0.14 && /^(walk|run|land|idle|sit|sleep)$/.test(c)) return J(this.lt < 0.07 ? 'land_0' : 'land_1');
+    return null;
+  }
+  gait(p, dt) {
+    const sp = Math.abs(p.vx), want = p.walk ? 'walk' : sp >= GAIT.RUN_ON ? 'run' : sp <= GAIT.RUN_OFF ? 'walk' : this.gm || 'walk';
+    if (!this.gm) { this.gm = want; this.gw = 0; } else if (want === this.gm) this.gw = 0; else if ((this.gw += dt) >= GAIT.HOLD) { this.gm = want; this.gw = 0; }
+    return this.gm;
+  }
+  // 걷기(kkukku_walk)·엎드리기·잠(kkukku_sleep) 그림. 시트가 없으면 null → 기존 run·sit 클립
+  restPose(p, c) {
+    if (this.sheet !== 'kkukku' || p.pose) return null;
+    if (c === 'walk' && HD.catWalk) { const a = anim('kkukku_walk/walk'); if (a) return a.frames[Math.floor((p.dist || 0) / (GAIT.STRIDE / a.frames.length)) % a.frames.length]; }
+    if (c === 'sleep' && HD.catSleep) {
+      const L = anim('kkukku_sleep/lie_down'), S = anim('kkukku_sleep/sleep'), t = p.idle - REST.LIE, lt = L ? (L.frames.length + 1) / L.fps : 0; // 엎드린 마지막 그림을 한 박자 더 붙잡는다
+      if (L && t < lt) return L.frames[Math.min(L.frames.length - 1, Math.floor(t * L.fps))];
+      if (S) { this.asleep = true; return S.frames[Math.floor((t - lt) * S.fps) % S.frames.length]; }
+    }
     return null;
   }
   // 스크래처 벽 오르기 (kkukku_climb 시트, 표시 전용): 움직이면 오른 거리(p.dist)에 맞춰 climb_0/1/2/1, 멈추면 hang,
@@ -136,7 +159,7 @@ export class CatSprite {
       case 'land': this.lt = 0; this.jt = 9; if (e.v > 200) { const a = Math.min(HD.catJump ? 0.1 : 0.2, e.v / 3600); this.sq.play([{ sx: 1 + a, sy: 1 - a, t: 0.03 }]); } break;
       case 'dash': this.sq.play([{ sx: 0.9, sy: 1.08, t: 0.03, ox: -2 }, { sx: 1.22, sy: 0.86, t: 0 }]); break;
       case 'swipe': this.sq.play([{ sx: 0.95, sy: 1.04, t: 0.02, ox: -2 }, { sx: 1.08, sy: 0.95, t: 0, ox: 3 }]); break;
-      case 'hurt': this.sq.play([{ sx: 0.86, sy: 1.12, t: 0.05 }]); break;
+      case 'hurt': this.sq.play([{ sx: 0.86, sy: 1.12, t: 0.05 }]); this.jp = null; this.asleep = false; this.gm = null; this.clip = 'hurt'; this.an.play('hurt'); break; // 맞으면 경직(히트스톱, update 멈춤) 동안에도 잠·zzz 를 바로 걷는다
     }
   }
   // 점프는 상승·하강 프레임이 따로 있으면 속도로 고른다

@@ -6,7 +6,7 @@
     0.5,
     0.92
   ],
-  "note": "Chonky B3-volume-matched 8-frame feline jump sheet (head ~46px, torso thickness ~50px matching kkukku.png B3).",
+  "note": "100% B3-identical 8-frame feline jump sheet built directly from B3_kkukku_sheet (exact same face, big coral bandana, fur texture, and chonky body as kkukku.png).",
   "frames": {
     "crouch_0": {
       "x": 0,

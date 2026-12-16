@@ -2,13 +2,12 @@
   "image": "kkukku_climb.png",
   "scale": 2,
   "facing": "right",
-  "wallSide": "right",
-  "wallAnchorX": 0.78,
   "anchor": [
     0.5,
     0.92
   ],
-  "note": "Chonky B3-volume-matched 6-frame vertical scratcher climb sheet (wallAnchorX=0.78 on right).",
+  "wallAnchorX": 0.77,
+  "note": "100% B3-identical 6-frame vertical scratcher climb sheet built directly from B3_kkukku_sheet.",
   "frames": {
     "hang_0": {
       "x": 0,
@@ -52,7 +51,7 @@
       "frames": [
         "hang_0"
       ],
-      "fps": 4,
+      "fps": 6,
       "loop": true
     },
     "climb": {
@@ -62,7 +61,7 @@
         "climb_2",
         "climb_1"
       ],
-      "fps": 8,
+      "fps": 10,
       "loop": true
     },
     "mantle": {
