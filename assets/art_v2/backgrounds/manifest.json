@@ -61,6 +61,24 @@
           "parallax": 0.14
         }
       ]
+    },
+    "ch6_dust": {
+      "ready": true,
+      "seamlessX": true,
+      "layers": [
+        {
+          "file": "backgrounds/bg_ch6_L0_underbed.webp",
+          "parallax": 0.08
+        },
+        {
+          "file": "backgrounds/bg_ch6_L1_lostforest.webp",
+          "parallax": 0.24
+        },
+        {
+          "file": "backgrounds/bg_ch6_L2_lights.webp",
+          "parallax": 0.45
+        }
+      ]
     }
   },
   "titleHero": {

@@ -225,6 +225,7 @@ export class CatRig {
 
 // ───────── 적 ─────────
 export function drawEnemy(ctx, e, t) {
+  if (e.k === 'bunny' || e.k === 'bun') return bunny(ctx, e, t);
   if (e.k === 'bat') return bat(ctx, e, t);
   if (e.k === 'cobra') return cobra(ctx, e, t);
   return rat(ctx, e, t);
@@ -299,4 +300,17 @@ function cobra(ctx, e, t) {
   if (u > 0.4) { const hy = -24 - 24 * u; fillChain(ctx, [[0, -18, 5], [sw * 0.5 - 3, -28, 5], [sw + bk, hy + 8, 5.4]], '#7fcf8a', 4); ell(ctx, sw + bk, hy + 5, 10.5 * u, 10, '#5fb574'); ell(ctx, sw + bk + 1, hy + 6, 6.5 * u, 7.4, '#fff0a8'); ctx.strokeStyle = '#5fb574'; ctx.lineWidth = 1; for (let i = 0; i < 3; i++) { ctx.beginPath(); ctx.moveTo(sw + bk - 4, hy + 3 + i * 3.4); ctx.lineTo(sw + bk + 6, hy + 3 + i * 3.4); ctx.stroke(); } ell(ctx, sw + bk + 4, hy - 2, 8, 5.4, '#8fdc98'); ell(ctx, sw + bk + 7, hy - 3.4, 1.9, 2, e.st === 'wind' ? '#ff4b3c' : '#3a2a3a'); if (Math.sin(t * 5) > 0.5) { ctx.strokeStyle = '#e0413a'; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(sw + bk + 12, hy); ctx.lineTo(sw + bk + 18, hy + 1); ctx.stroke(); } }
   // 도깨비 상자
   ctx.fillStyle = '#ffb45e'; ctx.beginPath(); ctx.roundRect(-17, -25, 34, 25, 4); ctx.fill(); ctx.fillStyle = '#ff8a7a'; ctx.fillRect(-17, -16, 34, 6); ctx.fillStyle = '#fff3c8'; ctx.beginPath(); for (let i = 0; i < 10; i++) { const a = i / 10 * TAU - Math.PI / 2, r = i % 2 ? 2.8 : 6; ctx.lineTo(Math.cos(a) * r, -13 + Math.sin(a) * r); } ctx.fill(); ell(ctx, 0, -25, 15, 3.2, '#e08f3c'); ell(ctx, 0, -25, 12, 2, '#8a5424'); ctx.restore();
+}
+
+// 먼지토끼 (임시 코드 그림): 동글동글 먼지 덩어리에 긴 귀, 어둠 속에서도 보이는 노란 눈. 예고(wind) 때 몸을 웅크리고, 휘청(stun) 때 기울어진다
+function bunny(ctx, e, t) {
+  const sm = e.k === 'bun', s = sm ? 0.68 : 1, st = e.st, sq = st === 'wind' ? 0.8 + Math.sin(t * 40) * 0.04 : st === 'ram' ? 1.12 : 1, tilt = st === 'stun' ? Math.sin(t * 9) * 0.35 : 0;
+  ctx.save(); ctx.scale(s, s); ctx.rotate(tilt);
+  const E = (a, b, rx, ry, c, r = 0) => { ctx.fillStyle = c; ctx.beginPath(); ctx.ellipse(a, b, rx, ry, r, 0, TAU); ctx.fill(); };
+  for (const d of [-1, 1]) E(d * 7, -38 * sq - 8, 5, 13, '#bdb2cc', d * 0.25); for (const d of [-1, 1]) E(d * 7, -38 * sq - 8, 2.4, 9, '#e8b8c8', d * 0.25);
+  for (let i = 0; i < 9; i++) { const a = (i / 9) * TAU + t * 0.6; E(Math.cos(a) * 14, -16 * sq + Math.sin(a) * 12 * sq, 8, 7, i % 2 ? '#a99cb8' : '#c4b8d2'); }
+  E(0, -16 * sq, 15, 14 * sq, '#d0c6dc');
+  const ey = -19 * sq; E(-5, ey, 3.4, 3.8, '#2a2236'); E(5, ey, 3.4, 3.8, '#2a2236'); E(-5, ey, 2.2, 2.6, st === 'wind' ? '#ff6a5a' : '#ffe14a'); E(5, ey, 2.2, 2.6, st === 'wind' ? '#ff6a5a' : '#ffe14a');
+  E(0, -12 * sq, 2.2, 1.6, '#e88aa4');
+  ctx.restore();
 }

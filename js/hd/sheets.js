@@ -64,13 +64,15 @@ async function load() {
   // 꾸꾸: 풀시트가 오면 스타터를 대신한다
   const kind = has.has('sprites/kkukku.json') ? 'full' : has.has('sprites/kkukku_starter.json') ? 'starter' : null, cj = kind && (kind === 'full' ? 'sprites/kkukku.json' : 'sprites/kkukku_starter.json');
   if (kind && (HD.cat !== kind || HD.catV !== vu(cj))) jobs.push(getJm(cj).then(async (j) => { const img = j && (await first('sprites/' + j.image)); if (!img) return; tuneCat(j); addSheet('kkukku', img, j); HD.cat = kind; HD.catV = vu(cj); }));
-  for (const f of has) if (/^sprites\/enemies_[a-z0-9]+\.json$/.test(f)) { const k = vu(f); if (HD.enemyV?.[f] === k) continue; jobs.push(getJm(f).then(async (j) => { const img = j && (await first('sprites/' + j.image)); if (img) { addEnemySheet(img, j); (HD.enemyV ||= {})[f] = k; } })); }
+  for (const f of has) if (/^sprites\/enem(ies|y)_[a-z0-9]+\.json$/.test(f)) { const k = vu(f); if (HD.enemyV?.[f] === k) continue; jobs.push(getJm(f).then(async (j) => { const img = j && (await first('sprites/' + j.image)); if (img) { addEnemySheet(img, j); (HD.enemyV ||= {})[f] = k; } })); }
   // 보스: sprites/boss_*.json (일반 애니메이션 스키마) → 'boss' 시트
   for (const f of has) if (/^sprites\/boss_[a-z0-9]+\.json$/.test(f)) { const k = vu(f); if (HD.enemyV?.[f] === k) continue; jobs.push(getJm(f).then(async (j) => { const img = j && (await first('sprites/' + j.image)); if (img) { addSheet('boss', img, j); HD.enemies.add('boss'); (HD.enemyV ||= {})[f] = k; } })); }
   // 스크래처 벽 오르기 6프레임 (sprites/kkukku_climb.json) → 'kkukku_climb' 시트: hang·climb 루프·mantle (없으면 기존 cling 클립). 프레임에 벽 기준선(wallAnchorX) 표시
   if (has.has('sprites/kkukku_climb.json') && HD.climbV !== vu('sprites/kkukku_climb.json')) jobs.push(getJm('sprites/kkukku_climb.json').then(async (j) => { const img = j && (await first('sprites/' + j.image)); if (img) { addSheet('kkukku_climb', img, j); for (const n in j.frames || {}) frame('kkukku_climb/' + n).wall = j.wallAnchorX ?? 0.77; HD.catClimb = true; HD.climbV = vu('sprites/kkukku_climb.json'); } }));
   // 고양이 점프 전용 8프레임 (sprites/kkukku_jump.json) → 'kkukku_jump' 시트: 웅크림→도약→공중→착지 (없으면 기존 jump 클립)
   if (has.has('sprites/kkukku_jump.json') && HD.jumpV !== vu('sprites/kkukku_jump.json')) jobs.push(getJm('sprites/kkukku_jump.json').then(async (j) => { const img = j && (await first('sprites/' + j.image)); if (img) { addSheet('kkukku_jump', img, j); HD.catJump = true; HD.jumpV = vu('sprites/kkukku_jump.json'); } }));
+  // 2막 길동무 헝겊 쥐 찍자르 (sprites/companion_squeakzar.json, idle 4프레임) → 'companion' 시트
+  if (has.has('sprites/companion_squeakzar.json') && HD.compV !== vu('sprites/companion_squeakzar.json')) jobs.push(getJm('sprites/companion_squeakzar.json').then(async (j) => { const img = j && (await first('sprites/' + j.image)); if (img) { addSheet('companion', img, j); HD.compV = vu('sprites/companion_squeakzar.json'); } }));
   await Promise.allSettled(jobs); HD.ver++;
 }
 // 달리기는 이동 거리로 프레임을 넘겨 발이 미끄러지지 않게 한다

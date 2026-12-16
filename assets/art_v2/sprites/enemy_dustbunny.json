@@ -1,0 +1,193 @@
+{
+  "image": "enemy_dustbunny.png",
+  "scale": 2,
+  "facing": "right",
+  "anchor": [
+    0.5,
+    0.92
+  ],
+  "frames": {
+    "big_walk_0": {
+      "x": 0,
+      "y": 0,
+      "w": 160,
+      "h": 160
+    },
+    "big_walk_1": {
+      "x": 160,
+      "y": 0,
+      "w": 160,
+      "h": 160
+    },
+    "big_walk_2": {
+      "x": 320,
+      "y": 0,
+      "w": 160,
+      "h": 160
+    },
+    "big_walk_3": {
+      "x": 480,
+      "y": 0,
+      "w": 160,
+      "h": 160
+    },
+    "big_atk_0": {
+      "x": 640,
+      "y": 0,
+      "w": 160,
+      "h": 160
+    },
+    "big_atk_1": {
+      "x": 800,
+      "y": 0,
+      "w": 160,
+      "h": 160
+    },
+    "big_atk_2": {
+      "x": 960,
+      "y": 0,
+      "w": 160,
+      "h": 160
+    },
+    "big_atk_3": {
+      "x": 1120,
+      "y": 0,
+      "w": 160,
+      "h": 160
+    },
+    "mini_walk_0": {
+      "x": 0,
+      "y": 160,
+      "w": 160,
+      "h": 160
+    },
+    "mini_walk_1": {
+      "x": 160,
+      "y": 160,
+      "w": 160,
+      "h": 160
+    },
+    "mini_walk_2": {
+      "x": 320,
+      "y": 160,
+      "w": 160,
+      "h": 160
+    },
+    "mini_walk_3": {
+      "x": 480,
+      "y": 160,
+      "w": 160,
+      "h": 160
+    },
+    "mini_atk_0": {
+      "x": 640,
+      "y": 160,
+      "w": 160,
+      "h": 160
+    },
+    "mini_atk_1": {
+      "x": 800,
+      "y": 160,
+      "w": 160,
+      "h": 160
+    },
+    "mini_atk_2": {
+      "x": 960,
+      "y": 160,
+      "w": 160,
+      "h": 160
+    },
+    "mini_atk_3": {
+      "x": 1120,
+      "y": 160,
+      "w": 160,
+      "h": 160
+    }
+  },
+  "enemies": {
+    "dustbunny": {
+      "walk": {
+        "frames": [
+          "big_walk_0",
+          "big_walk_1",
+          "big_walk_2",
+          "big_walk_3"
+        ],
+        "fps": 8,
+        "loop": true
+      },
+      "patrol": {
+        "frames": [
+          "big_walk_0",
+          "big_walk_1",
+          "big_walk_2",
+          "big_walk_3"
+        ],
+        "fps": 8,
+        "loop": true
+      },
+      "attack": {
+        "frames": [
+          "big_atk_0",
+          "big_atk_1",
+          "big_atk_2",
+          "big_atk_3"
+        ],
+        "fps": 10,
+        "loop": false
+      },
+      "strike": {
+        "frames": [
+          "big_atk_0",
+          "big_atk_1",
+          "big_atk_2",
+          "big_atk_3"
+        ],
+        "fps": 10,
+        "loop": false
+      }
+    },
+    "dustbunny_mini": {
+      "walk": {
+        "frames": [
+          "mini_walk_0",
+          "mini_walk_1",
+          "mini_walk_2",
+          "mini_walk_3"
+        ],
+        "fps": 10,
+        "loop": true
+      },
+      "patrol": {
+        "frames": [
+          "mini_walk_0",
+          "mini_walk_1",
+          "mini_walk_2",
+          "mini_walk_3"
+        ],
+        "fps": 10,
+        "loop": true
+      },
+      "attack": {
+        "frames": [
+          "mini_atk_0",
+          "mini_atk_1",
+          "mini_atk_2",
+          "mini_atk_3"
+        ],
+        "fps": 12,
+        "loop": false
+      },
+      "strike": {
+        "frames": [
+          "mini_atk_0",
+          "mini_atk_1",
+          "mini_atk_2",
+          "mini_atk_3"
+        ],
+        "fps": 12,
+        "loop": false
+      }
+    }
+  }
+}

@@ -10,7 +10,7 @@ import { HD, coreReady } from './hd/sheets.js';
 import { iconCss } from './hd/draw.js';
 
 const $ = (s) => document.querySelector(s), $$ = (s) => [...document.querySelectorAll(s)];
-const LIMIT = 1800, LIVES = 9, KEY = 'kkukku-save-1';
+const LIMIT = 1800, LIMIT2 = 2400, LIVES = 9, KEY = 'kkukku-save-1', LAST = LEVELS.length, ACT2 = 5; // ACT2: 2막 첫 장(6장)의 인덱스
 // GitHub Pages 같은 정적 호스팅에는 순위표 서버가 없다 → 이 기기에 기록을 저장한다 (배포 스크립트가 meta를 넣는다)
 const STATIC = document.querySelector('meta[name=kk-host]')?.content === 'static' || location.protocol === 'file:', SKEY = 'kkukku-scores-1';
 function localScores() { try { return JSON.parse(localStorage.getItem(SKEY)) || {}; } catch { return {}; } }
@@ -23,8 +23,10 @@ async function postScore(row) {
 }
 if (STATIC) { const h = document.querySelector('#ranking h2'), s = document.querySelector('#ranking .sub'); h.dataset.ko = '내 기록'; h.dataset.en = 'My Records'; s.dataset.ko = '이 기기에서 세운 장별 최고 기록이에요'; s.dataset.en = 'Best times on this device'; document.querySelector('#title [data-go=ranking]').dataset.ko = '내 기록'; document.querySelector('#title [data-go=ranking]').dataset.en = 'Records'; const nb = document.querySelector('#nameForm button'); nb.dataset.ko = '기록 남기기'; nb.dataset.en = 'Save'; }
 const DEF = { open: 1, run: null, best: {}, gold: {}, goldIds: {}, hearts: [], stamps: {}, bells: 0, owned: ['red', 'none'], outfit: 'red', name: '', done: false, set: { music: 0.7, sfx: 0.9, easy: false, shake: true, lang: (navigator.language || 'ko').startsWith('ko') ? 'ko' : 'en' } };
-let save = load();
+let save = load(); migrate();
 function load() { try { const s = JSON.parse(localStorage.getItem(KEY)); return s ? { ...DEF, ...s, set: { ...DEF.set, ...s.set } } : JSON.parse(JSON.stringify(DEF)); } catch { return JSON.parse(JSON.stringify(DEF)); } }
+// v1 저장 이어받기: 1막을 끝냈으면(엔딩·5장 기록) 6장까지 열고, 엔딩 직전에 멈춘 모험은 6장으로 잇는다
+function migrate() { if ((save.done || save.best[5]) && save.open < ACT2 + 1) save.open = Math.min(LAST, ACT2 + 1); if (save.run && save.run.finished != null) { delete save.run.finished; save.run.ch = ACT2 + 1; save.run.cp = null; } if (!save.parts) save.parts = []; }
 function store() { try { localStorage.setItem(KEY, JSON.stringify(save)); } catch { /* 사생활 보호 모드 등 */ } }
 // 황금 츄르 간식장: 모은 개수에 따라 능력이 영구히 열린다
 const PERKS = [
@@ -135,14 +137,15 @@ function keysPanel() {
 }
 
 // ───────── 타이틀과 메뉴 ─────────
-function refreshTitle() { const b = $('#bCont'), r = save.run; b.hidden = !r; if (r) b.textContent = L(`이어하기 · ${r.ch}장`, `Continue · Ch.${r.ch}`); $('#bNew').classList.toggle('big', !r); }
+const bAct2 = (() => { const b = document.createElement('button'); b.id = 'bAct2'; b.className = 'big'; b.hidden = true; b.dataset.ko = '2막 시작 · 6장'; b.dataset.en = 'Start Act 2 · Ch.6'; $('#bCont').after(b); return b; })(); // 진행 중인 모험이 없는 1막 완료자용
+function refreshTitle() { const b = $('#bCont'), r = save.run; b.hidden = !r; if (r) b.textContent = L(`이어하기 · ${r.ch}장`, `Continue · Ch.${r.ch}`); bAct2.hidden = !!r || save.open < ACT2 + 1 || LAST <= ACT2; $('#bNew').classList.toggle('big', !r && bAct2.hidden); }
 function toTitle() { mode = 'title'; w = null; setIntense(0); duck(false); $('#hud').hidden = true; setHint(null); $('#card').hidden = true; refreshTitle(); show('title'); music('title'); view.parts = []; }
 function openPanel(id) { if (['title', 'pause'].includes(screen)) backTo = screen; ({ chapters: chapterPanel, wardrobe: wardrobePanel, ranking: () => rankPanel(1), howto: keysPanel, snacks: snackPanel, settings: refreshSettings })[id](); show(id); sfx('page'); }
 const thumbs = {};
 function thumb(th) { if (thumbs[th]) return thumbs[th]; const t = THEMES[th], c = paintSky(t, 260, 150), x = c.getContext('2d'); for (const l of paintLayers(th, t, 0.3)) x.drawImage(l.c, -40, 150 - 30 - LAYER.base * 0.3, LAYER.w * 0.3, LAYER.h * 0.3); return (thumbs[th] = c.toDataURL('image/jpeg', 0.8)); }
 function chapterPanel() {
   const box = $('#chList'); box.textContent = '';
-  LEVELS.forEach((l, i) => { const n = i + 1, b = document.createElement('button'), open = n <= save.open, im = document.createElement('i'), sp = document.createElement('span'), sm = document.createElement('small'), best = save.best[n]; b.className = 'ch'; b.disabled = !open; im.style.backgroundImage = `url(${thumb(l.theme)})`; sp.textContent = open ? `${n}. ${L(l.ko, l.en)}` : `${n}. ???`; const em = document.createElement('em'); em.textContent = best ? `${best.rank} ` : ''; sm.append(em, best ? fmtTimeMs(best.time) : open ? L('기록 없음', 'No record') : L('잠김', 'Locked')); const tot = [...l.map.join('')].filter((c) => c === 'G').length; if (open && tot) { const s2 = document.createElement('small'); s2.textContent = L(`황금 츄르 ${(save.goldIds[n] || []).length}/${tot}`, `Golden churu ${(save.goldIds[n] || []).length}/${tot}`); sp.append(sm, s2); } else sp.append(sm); if (open) { const s3 = document.createElement('small'), k = (save.stamps[n] || []).length; s3.textContent = L(`도장 ${k}/3`, `Stamps ${k}/3`); sp.append(s3); } b.append(im, sp); b.onclick = () => { sfx('ok'); isRun = false; startChapter(i); }; box.append(b); });
+  LEVELS.forEach((l, i) => { const n = i + 1, b = document.createElement('button'), open = n <= save.open, im = document.createElement('i'), sp = document.createElement('span'), sm = document.createElement('small'), best = save.best[n]; b.className = 'ch'; b.disabled = !open; im.style.backgroundImage = `url(${thumb(l.theme)})`; sp.textContent = open ? `${n}. ${L(l.ko, l.en)}` : `${n}. ???`; const em = document.createElement('em'); em.textContent = best ? `${best.rank} ` : ''; sm.append(em, best ? fmtTimeMs(best.time) : open ? L('기록 없음', 'No record') : L('잠김', 'Locked')); const tot = [...l.map.join('')].filter((c) => c === 'G').length; if (open && tot) { const s2 = document.createElement('small'); s2.textContent = L(`황금 츄르 ${(save.goldIds[n] || []).length}/${tot}`, `Golden churu ${(save.goldIds[n] || []).length}/${tot}`); sp.append(sm, s2); } else sp.append(sm); if (open) { const s3 = document.createElement('small'), k = (save.stamps[n] || []).length; s3.textContent = L(`도장 ${k}/3`, `Stamps ${k}/3`); sp.append(s3); } b.append(im, sp); b.onclick = () => { sfx('ok'); isRun = false; enterChapter(i); }; box.append(b); });
 }
 function wardrobePanel() {
   $('#wallet').textContent = L(`모은 방울 ${save.bells}개`, `${save.bells} bells`); const box = $('#fits'); box.textContent = '';
@@ -161,25 +164,42 @@ for (const [id, k] of [['#sEasy', 'easy'], ['#sShake', 'shake']]) $(id).onclick 
 $('#sLang').onclick = () => { save.set.lang = save.set.lang === 'ko' ? 'en' : 'ko'; store(); applyLang(); sfx('ui'); };
 for (const b of $$('[data-go]')) b.onclick = () => openPanel(b.dataset.go); for (const b of $$('.back')) b.onclick = goBack;
 $('#bNew').onclick = () => { sfx('ok'); const go = () => { isRun = true; save.run = { ch: 1, time: 0, limit: LIMIT }; store(); story(INTRO, () => startChapter(0)); }; if (save.run && !$('#bNew').dataset.sure) { $('#bNew').dataset.sure = 1; $('#bNew').textContent = L('처음부터 시작할까요? 한 번 더 누르기', 'Start over? Press again'); setTimeout(() => { delete $('#bNew').dataset.sure; $('#bNew').textContent = L('새로운 모험', 'New Adventure'); }, 3000); return; } go(); };
-$('#bCont').onclick = () => { sfx('ok'); isRun = true; const c = save.run.cp; startChapter(save.run.ch - 1, c && c.ch === save.run.ch && c.v === MAPV[c.ch - 1] ? c : null); };
+$('#bCont').onclick = () => { sfx('ok'); isRun = true; const c = save.run.cp, cp = c && c.ch === save.run.ch && c.v === MAPV[c.ch - 1] ? c : null; if (!cp && save.run.ch === ACT2 + 1 && !save.run.act2) return story([...EMPTY, ...OWL], () => enterChapter(ACT2)); enterChapter(save.run.ch - 1, cp); };
+bAct2.onclick = () => { sfx('ok'); isRun = true; save.run = { ch: ACT2 + 1, time: 0, limit: LIMIT2, act2: 1 }; store(); story([...EMPTY, ...OWL], () => enterChapter(ACT2)); };
 $('#pGo').onclick = resume; $('#pOut').onclick = toTitle; $('#pCp').onclick = () => { resume(); spend(); respawn(); };
 
 // ───────── 이야기 ─────────
 const INTRO = [['bed', '햇살 좋은 오후, 꾸꾸와 집사는\n폭신한 꽃무늬 이불 위에서 스르르 낮잠에 들었다.', 'On a sunny afternoon, GGUGGGU and the butler\ndrifted into a nap on their fluffy flower blanket.'], ['grab', '그런데 꿈나라에서 쥐마왕 찍자르가 집사를 낚아챘다!\n“찍찍찍! 이 집사는 오늘부터 내 치즈 시종이다!”', 'But in dreamland, the Rat King snatched the butler!\n"Squeak squeak! This butler shall serve MY cheese!"'], ['leap', '알람이 울리면 꿈이 끝나 버린다. 남은 시간은 삼십 분.\n하지만 꿈속에서도 고양이 목숨은 아홉 개!', 'The dream ends when the alarm rings, in thirty minutes.\nBut a cat has nine lives, even in dreams!']];
 const MIRROR = [['mirror', '거울 연못 끝에서 그림자가 멈춰 섰다.\n그림자는 적이 아니었다. 겁이 나서 꾸꾸가 두고 온 용기였다.', 'At the edge of the mirror pond, the shadow stopped.\nIt was never an enemy. It was the courage GGUGGGU had left behind.'], ['mirror', '둘이 하나가 되자 발끝에 몽실몽실 구름이 피어났다.\n새 능력: 구름 도약 (공중에서 한 번 더 점프)', 'As they became one, little clouds puffed up under their paws.\nNew power: Cloud Leap (jump again in mid-air)']];
 const OUTRO = [['dawn', '찍자르가 펑 하고 사라지고, 꿈나라가 반짝이며 흩어졌다.\n“꾸꾸야, 네가 나를 구하러 와 준 거야?”', 'The Rat King went poof, and dreamland scattered into sparkles.\n"GGUGGGU... you came all this way for me?"'], ['bed', '따르릉! 눈을 떠 보니 아직 햇살 좋은 오후.\n꾸꾸는 집사 옆에서 세상에서 가장 큰 골골송을 불렀다.', "Riiing! They woke to the same sunny afternoon.\nGGUGGGU curled up by the butler and purred the world's loudest purr."]];
+// v2 컷신 대사: docs/STORY.md 2절 그대로 (TBC 는 1차 전용 임시 문구). 그림이 없으면 view.scene 이 단색 테마 배경을 그린다
+const CLUE = [["clue", "시계가 멈춰 있다. 그 아래 깃털 하나.\n킁킁. 쥐 냄새가 아니다.", "The clock had stopped. Beneath it lay a feather.\nSniff, sniff. That is no rat."]];
+const THRONE = [["throne", "“찍! 돌아가, 고양이!\n집사는 아무한테도 못 줘. 아무한테도!”", "\"Squeak! Go home, cat!\nNobody gets the butler. NOBODY!\""]];
+const EMPTY = [["empty", "“바보야, 난 훔친 게 아니라 숨긴 거야!\n그 녀석이 벌써 데려갔잖아…”", "\"Silly cat, I was HIDING the butler!\nAnd now he's taken them...\""]];
+const OWL = [["owl", "“이제 알람은 울리지 않는다.\n이 빛이 꺼지면 집사는 영영 깨지 못하리.” 째깍, 시계가 멈췄다.", "\"No alarm shall ever ring again.\nWhen this light fades, the butler sleeps forever.\" Tick. The clock stopped."]];
+const UNDER = [["under", "“여긴 네가 잃어버린 것들의 숲이야. 나도 그중 하나고.\n빛이 꺼지기 전에 알람을 다시 울리자. 나 태워 줄 거지?”", "\"These woods are full of things you lost. Like me.\nLet's ring that alarm before the light goes out. Give me a ride?\""]];
+const TBC = [['spring', '반짝이는 태엽을 손에 넣었다! (알람 조각 1/4)', 'You got the shiny Clockwork Spring! (Alarm piece 1/4)'], ['tbc', '다음 이야기는 준비 중', 'To be continued']];
+const SCENE_SFX = { grab: 'boss', throne: 'boss', spring: 'gold' };
 let st = null;
-function story(list, done) { mode = 'story'; w = null; $('#hud').hidden = true; setHint(null); st = { list, i: 0, t: 0, done }; view.parts = []; show('story'); storyText(); if (list === INTRO) music('title'); }
-function storyText() { const p = $('#stText'); p.textContent = L(st.list[st.i][1], st.list[st.i][2]); p.style.animation = 'none'; void p.offsetWidth; p.style.animation = 'up .6s'; sfx(st.list[st.i][0] === 'grab' ? 'boss' : 'page'); if (st.list[st.i][0] === 'bed') purr(2); }
+// keep: 월드를 지우지 않고 잠깐 멈춘 채 컷신을 틀었다가 그대로 이어 간다 (보스방 입장 등)
+function story(list, done, keep) { mode = 'story'; if (!keep) w = null; $('#hud').hidden = true; setHint(null); st = { list, i: 0, t: 0, done }; if (!keep) view.parts = []; show('story'); storyText(); if (list === INTRO) music('title'); if (list === UNDER) music(song(LEVELS[ACT2])); }
+function resumeStory() { mode = 'play'; $('#hud').hidden = false; show(null); hintOn = null; last = performance.now(); hud(true); }
+function storyText() { const p = $('#stText'); p.textContent = L(st.list[st.i][1], st.list[st.i][2]); p.style.animation = 'none'; void p.offsetWidth; p.style.animation = 'up .6s'; sfx(SCENE_SFX[st.list[st.i][0]] || 'page'); if (st.list[st.i][0] === 'bed') purr(2); }
 function nextStory() { if (!st || st.t < 0.35) return; if (++st.i >= st.list.length) return skipStory(); if (st.list[st.i][0] !== st.list[st.i - 1][0]) { st.t = 0; view.parts = []; } storyText(); }
 function skipStory() { if (!st) return; const d = st.done; st = null; d(); }
 $('#story').onclick = (e) => { if (e.target.id !== 'stSkip') nextStory(); }; $('#photo').onclick = () => { $('#photo').hidden = true; sfx('ui'); };
 $('#stSkip').onclick = (e) => { e.stopPropagation(); skipStory(); };
 
 // ───────── 게임 진행 ─────────
+const song = (l) => l.music || l.theme; // 전용 곡이 없는 장은 level.music 으로 대신
+// 장 들어가기: 2막 첫 장은 처음 들어갈 때(방석 이어하기가 아니면) 컷신 under 를 먼저
+function enterChapter(i, cp) { if (i === ACT2 && !cp) return story(UNDER, () => startChapter(i)); startChapter(i, cp); }
+let thrSeen = false; // 같은 도전(장 시작부터 다시 시작 전까지) 안에서는 왕좌 컷신을 한 번만
 function startChapter(i, cp) {
-  ci = i; w = new World(LEVELS[i], { easy: save.set.easy, maxHp: 3 + save.hearts.filter((h) => h !== i + 1).length + (perk('paw') ? 1 : 0), gold: save.goldIds[i + 1] || [], quick: perk('zoom'), claw: perk('claw') ? 1 : 0 }); w.banked = 0; lives = maxLives(); used = 0; chTime = 0; clean = true;
-  if (cp) { w.cpSnap = cp.snap; w.load(cp.snap); w.banked = cp.banked || 0; lives = cp.lives; used = cp.used; chTime = cp.time; clean = !!cp.clean; } else if (isRun && save.run) { save.run.ch = i + 1; save.run.cp = null; store(); } acc = freeze = slow = 0; rw = null; hintOn = null; setHint(null); view.setWorld(w); view.outfit = OUTFITS.find((o) => o.id === save.outfit) || OUTFITS[0]; mode = 'play'; $('#hud').hidden = false; show(null); duck(false); setIntense(0); music(LEVELS[i].theme); prev = { x: w.s.p.x, y: w.s.p.y, t: 0 };
+  ci = i; thrSeen = false;
+  if (isRun && save.run && i === ACT2 && !save.run.act2) { save.run.act2 = 1; save.run.limit = save.run.time + LIMIT2; store(); } // 2막 첫 진입 때만 집사의 빛 40분 (이어하기·재도전은 다시 채우지 않음)
+  w = new World(LEVELS[i], { easy: save.set.easy, maxHp: 3 + save.hearts.filter((h) => h !== i + 1).length + (perk('paw') ? 1 : 0), gold: save.goldIds[i + 1] || [], quick: perk('zoom'), claw: perk('claw') ? 1 : 0 }); w.banked = 0; lives = maxLives(); used = 0; chTime = 0; clean = true;
+  if (cp) { w.cpSnap = cp.snap; w.load(cp.snap); w.banked = cp.banked || 0; lives = cp.lives; used = cp.used; chTime = cp.time; clean = !!cp.clean; } else if (isRun && save.run) { save.run.ch = i + 1; save.run.cp = null; store(); } acc = freeze = slow = 0; rw = null; hintOn = null; setHint(null); view.setWorld(w); view.outfit = OUTFITS.find((o) => o.id === save.outfit) || OUTFITS[0]; mode = 'play'; $('#hud').hidden = false; show(null); duck(false); setIntense(0); music(song(LEVELS[i])); prev = { x: w.s.p.x, y: w.s.p.y, t: 0 };
   const c = $('#card'); c.querySelector('small').textContent = L(`제 ${i + 1} 장`, `Chapter ${i + 1}`); c.querySelector('h2').textContent = L(LEVELS[i].ko, LEVELS[i].en); c.hidden = true; void c.offsetWidth; c.hidden = false; clearTimeout(c.tm); c.tm = setTimeout(() => (c.hidden = true), 2700); hud(true); last = performance.now();
 }
 const MAPV = LEVELS.map((l) => { let h = 7; for (const r of l.map) for (let i = 0; i < r.length; i++) h = (Math.imul(h, 31) + r.charCodeAt(i)) | 0; return h; }); // 지도가 바뀌면 옛 중간 저장은 버린다
@@ -188,7 +208,7 @@ function bank() { // 방울은 줍는 즉시 저금된다. 되감기·부활·�
 }
 function saveRunCp() { if (isRun && save.run) { save.run.cp = { ch: ci + 1, v: MAPV[ci], snap: w.cpSnap, banked: w.banked, lives, used, time: chTime, clean }; store(); } }
 function spend() { used++; if (!save.set.easy) lives = Math.max(0, lives - 1); }
-function respawn() { w.load(w.cpSnap); w.hist = []; w.histOk = []; w.shadow = null; w.s.p.inv = 1.5; clearCp(); mode = 'play'; view.rig.snap = true; view.cam.x = w.s.p.x; view.cam.y = w.s.p.y - 80; prev = { x: w.s.p.x, y: w.s.p.y, t: w.s.t }; setIntense(0); saveRunCp(); show(null); music(w.s.bossOn ? 'boss' : w.level.theme); hud(true); }
+function respawn() { w.load(w.cpSnap); w.hist = []; w.histOk = []; w.shadow = null; w.s.p.inv = 1.5; clearCp(); mode = 'play'; view.rig.snap = true; view.cam.x = w.s.p.x; view.cam.y = w.s.p.y - 80; prev = { x: w.s.p.x, y: w.s.p.y, t: w.s.t }; setIntense(0); saveRunCp(); show(null); music(w.s.bossOn ? 'boss' : song(w.level)); hud(true); }
 // 방석 부활도 같은 검사: 저장 당시 가까이 있던 적은 제자리로 돌려보내고 날아오던 공격은 지운다 (무적 1.5초 동안 깜빡임)
 function clearCp() {
   const p = w.s.p; w.s.pr = [];
@@ -221,7 +241,7 @@ function stepRewind(dt) {
   if (rw.to == null && ((rw.total > 55 && !isDown('rewind') && !isDown(rw.b)) || w.hist.length <= 1)) rw.to = safeBack();
   if (rw.to === 0 || (rw.to > 0 && w.hist.length <= 1)) {
     const lv = rw.ok || 0; rw = null; slow = 0.5; duck(false); clearEdges();
-    if (!lv) { w.load(w.cpSnap); w.hist = []; w.histOk = []; w.shadow = null; clearCp(); view.rig.snap = true; view.cam.x = w.s.p.x; view.cam.y = w.s.p.y - 80; prev = { x: w.s.p.x, y: w.s.p.y, t: w.s.t }; setIntense(0); music(w.s.bossOn ? 'boss' : w.level.theme); hud(true); toast(L('안전한 자리가 없어 방석으로 돌아왔어요', 'No safe spot nearby, so back to the cushion')); }
+    if (!lv) { w.load(w.cpSnap); w.hist = []; w.histOk = []; w.shadow = null; clearCp(); view.rig.snap = true; view.cam.x = w.s.p.x; view.cam.y = w.s.p.y - 80; prev = { x: w.s.p.x, y: w.s.p.y, t: w.s.t }; setIntense(0); music(w.s.bossOn ? 'boss' : song(w.level)); hud(true); toast(L('안전한 자리가 없어 방석으로 돌아왔어요', 'No safe spot nearby, so back to the cushion')); }
     w.s.p.inv = Math.max(w.s.p.inv, lv === 2 ? 1.5 : 2.2); // 부활 직후 무적 (깜빡임)
   }
 }
@@ -233,7 +253,7 @@ function safeBack() { // 더 되감을 칸 수. 완전히 안전한 곳 → 지�
 const clearEdges = () => { for (const k in edge) edge[k] = false; };
 function onWin() {
   mode = 'clear'; setIntense(0); const l = LEVELS[ci], n = ci + 1, s = w.s, par = l.par, bad = used, rank = chTime <= par && bad <= 1 ? 'S' : chTime <= par * 1.8 && bad <= 4 ? 'A' : chTime <= par * 3 ? 'B' : 'C', earn = s.bells; bank();
-  const got = STAMPS.filter((q) => ({ safe: clean, bells: s.bells >= w.total.bell, time: chTime <= par })[q.id]), had = save.stamps[n] || [], fresh = got.filter((q) => !had.includes(q.id)), bonus = fresh.length * STAMP_BELLS; save.stamps[n] = [...had, ...fresh.map((q) => q.id)]; save.bells += bonus; const nb = !save.best[n] || chTime < save.best[n].time; if (nb) save.best[n] = { time: chTime, rank }; save.open = Math.max(save.open, Math.min(5, n + 1)); if (isRun && save.run) { save.run.cp = null; if (n < 5) save.run.ch = n + 1; else { save.run.finished = save.run.time; } } store();
+  const got = STAMPS.filter((q) => ({ safe: clean, bells: s.bells >= w.total.bell, time: chTime <= par })[q.id]), had = save.stamps[n] || [], fresh = got.filter((q) => !had.includes(q.id)), bonus = fresh.length * STAMP_BELLS; save.stamps[n] = [...had, ...fresh.map((q) => q.id)]; save.bells += bonus; const nb = !save.best[n] || chTime < save.best[n].time; if (nb) save.best[n] = { time: chTime, rank }; save.open = Math.max(save.open, Math.min(LAST, n + 1)); runEnd = null; if (isRun && save.run) { save.run.cp = null; if (n < LAST) save.run.ch = n + 1; else { runEnd = save.run.time; save.run = null; } } store(); // 마지막 장(1차: 6장)을 깨면 모험은 끝내되 엔딩(save.done)은 아니다
   const c = $('#clear'); c.querySelector('small').textContent = L(`제 ${n} 장 · ${l.ko}`, `Chapter ${n} · ${l.en}`); c.querySelector('h2').textContent = nb ? L('새 기록!', 'New record!') : L('통과!', 'Clear!'); const r = $('#rank'); r.textContent = rank; r.style.animation = 'none'; void r.offsetWidth; r.style.animation = '';
   const dl = c.querySelector('dl'); dl.textContent = ''; for (const [a, b] of [[L('시간', 'Time'), fmtTimeMs(chTime)], [L('방울', 'Bells'), `${s.bells}/${w.total.bell}`], [L('황금 츄르', 'Golden churu'), `${(save.goldIds[n] || []).length}/${w.total.gold}`], [L('쓴 목숨', 'Lives used'), bad], [L('도장', 'Stamps'), stampRow(save.stamps[n], fresh, par, bonus)], [L('저금통', 'Total bells'), save.bells]]) { const x = document.createElement('dt'), y = document.createElement('dd'); x.textContent = a; if (typeof b === 'object') y.append(b); else y.textContent = b; dl.append(x, y); }
   $('#name').value = save.name; $('#name').placeholder = L('이름', 'Name'); $('#nameForm').hidden = false; $('#place').textContent = ''; const score = { chapter: n, time: Math.round(chTime * 100) / 100, rank, gold: (save.goldIds[n] || []).length };
@@ -244,14 +264,20 @@ function stampRow(have = [], fresh, par, bonus) { // 받은 도장은 진하게,
   const f = document.createElement('span'); f.className = 'stamps'; for (const q of STAMPS) { const e = document.createElement('b'); e.className = (have.includes(q.id) ? 'on' : '') + (fresh.some((x) => x.id === q.id) ? ' new' : ''); e.textContent = q.id === 'time' ? `${L(q.ko, q.en)} ${fmtTime(par)}` : L(q.ko, q.en); f.append(e); }
   if (bonus) { const e = document.createElement('i'); e.textContent = L(`+${bonus}방울`, `+${bonus} bells`); f.append(e); } return f;
 }
-$('#cRe').onclick = () => { sfx('ok'); if (isRun && save.run) { save.run.ch = ci + 1; store(); } startChapter(ci); };
-$('#cNext').onclick = () => { sfx('ok'); if (ci === 4) return story(OUTRO, ending), music('ending'); const go = () => { if (isRun || ci + 1 < save.open) startChapter(ci + 1); else toTitle(); }; ci === 3 ? story(MIRROR, go) : go(); };
+$('#cRe').onclick = () => { sfx('ok'); if (isRun && save.run) { save.run.ch = ci + 1; store(); } else if (runEnd != null) isRun = false; startChapter(ci); };
+let runEnd = null;
+// 다음 이야기: 2장 뒤 clue, 4장 뒤 거울, 5장 뒤 empty·owl, 마지막 장 뒤 '다음 이야기는 준비 중' (OUTRO·ending 은 10장 뒤에 쓸 예정이라 지금은 부르지 않는다)
+$('#cNext').onclick = () => { sfx('ok'); if (ci + 1 >= LAST) return story(TBC, toTitle); const go = () => { if (isRun || ci + 1 < save.open) enterChapter(ci + 1); else toTitle(); }; ({ 1: CLUE, 3: MIRROR, 4: [...EMPTY, ...OWL] })[ci] ? story({ 1: CLUE, 3: MIRROR, 4: [...EMPTY, ...OWL] }[ci], go) : go(); };
 function ending() { mode = 'ending'; st = null; music('ending'); save.done = true; $('#secret').hidden = !perk('ten'); const t = isRun && save.run ? save.run.time : 0; if (isRun) save.run = null; store(); $('#endStat').textContent = t ? L(`모험을 마치는 데 ${fmtTime(t)} 걸렸습니다.`, `Your adventure took ${fmtTime(t)}.`) : ''; show('ending'); purr(3); }
-$('#eOut').onclick = toTitle; $('#tOut').onclick = toTitle; $('#tMore').onclick = () => { save.run.limit += 900; store(); resume(); };
+$('#eOut').onclick = toTitle; $('#tOut').onclick = toTitle; $('#tMore').onclick = () => { if (save.run.act2) purr(1.6); save.run.limit += 900; store(); resume(); };
+// 시간 종료 화면: 2막은 '집사의 빛' 문구 (1막 문구는 index.html 그대로)
+const TU = { h: ['따르릉! 알람이 울린다…', 'Riiing! The alarm…', '집사의 빛이 깜빡인다…', "The butler's light is fading…"], p: ['꿈에서 깰 시간이지만, 아직 집사를 못 구했다!', 'Time to wake up, but the butler still needs you!', '꾸꾸가 골골송을 부르면 빛이 다시 살아날지도 몰라.', 'Maybe a purr from GGUGGGU can make it glow again.'], b: ['앞발로 알람 끄기 (+15분)', 'Paw the snooze button (+15 min)', '골골송으로 빛 살리기 (+15분)', 'Purr to keep it glowing (+15 min)'] };
+function timeUp() { const a = save.run && save.run.act2 ? 2 : 0; for (const [k, sel] of [['h', '#timeup h2'], ['p', '#timeup p'], ['b', '#tMore']]) { const e = $(sel); e.dataset.ko = TU[k][a]; e.dataset.en = TU[k][a + 1]; e.textContent = L(TU[k][a], TU[k][a + 1]); } show('timeup'); }
 
 // ───────── HUD ─────────
 const HEART = '<svg viewBox="0 0 24 22"><path d="M12 21C5 15 1 11 1 6.5 1 3 3.6 1 6.4 1 8.800 1 11 2.500 12 4.600 13 2.500 15.200 1 17.600 1 20.400 1 23 3 23 6.500 23 11 19 15 12 21Z" fill="F" stroke="#2a1230" stroke-width="1.6"/><path d="M5 7q0-3 2.600-3.300" stroke="#fff" stroke-width="1.800" fill="none" stroke-linecap="round" opacity=".8"/></svg>', PAW = '<svg viewBox="0 0 24 24" fill="#f0809c"><ellipse cx="12" cy="16" rx="6" ry="5"/><ellipse cx="4.500" cy="10.500" rx="2.500" ry="3.200"/><ellipse cx="9" cy="5.800" rx="2.500" ry="3.400"/><ellipse cx="15" cy="5.800" rx="2.500" ry="3.400"/><ellipse cx="19.500" cy="10.500" rx="2.500" ry="3.200"/></svg>';
-const H = {};
+const H = {}, PARTS = ['spring', 'p2', 'p3', 'p4'];
+{ const f = document.createElement('div'); f.id = 'frags'; f.hidden = true; $('#clock').after(f); }
 const setHtml = (id, k, f) => { if (H[id] !== k) { H[id] = k; $(id).innerHTML = f(); } }; // 고정된 SVG 문자열만 넣는다
 function hud(force) {
   if (!w) return; if (force) for (const k in H) delete H[k]; const s = w.s, p = s.p, ez = save.set.easy;
@@ -259,7 +285,8 @@ function hud(force) {
   if (hi && hi[0] && hi[1]) { const k = `hd${p.hp}/${p.max}`; if (H['#hp'] !== k) { H['#hp'] = k; const e = $('#hp'); e.textContent = ''; for (let i = 0; i < p.max; i++) { const h = document.createElement('i'); h.className = 'hdi' + (i < p.hp ? '' : ' off'); h.style.cssText = hi[i < p.hp ? 0 : 1]; e.append(h); } } }
   else setHtml('#hp', `${p.hp}/${p.max}`, () => Array.from({ length: p.max }, (_, i) => (i < p.hp ? HEART.replace('"F"', '"#ff5a6e"') : HEART.replace('"F"', '"#3a2a4a"').replace('<svg', '<svg class="off"'))).join(''));
   setHtml('#lives', ez ? 'ez' : lives, () => (ez ? PAW + ' ∞' : Array.from({ length: maxLives() }, (_, i) => (i < lives ? PAW : PAW.replace('<svg', '<svg class="off"'))).join('')));
-  const left = isRun && !ez && save.run ? save.run.limit - save.run.time : null, c = $('#clock'), tx = left !== null ? L('알람까지 ', 'Alarm in ') + fmtTime(left) : fmtTime(chTime); if (c.textContent !== tx) { c.textContent = tx; c.classList.toggle('low', left !== null && left < 300); }
+  const left = isRun && !ez && save.run ? save.run.limit - save.run.time : null, a2 = !!(isRun && save.run && save.run.act2), c = $('#clock'), tx = left !== null ? (a2 ? L('집사의 빛 ', "Butler's light ") : L('알람까지 ', 'Alarm in ')) + fmtTime(left) : fmtTime(chTime); if (c.textContent !== tx) { c.textContent = tx; c.classList.toggle('low', left !== null && left < 300); }
+  const fr = $('#frags'), fk = a2 ? 'a2' + save.parts.join() : ''; if (H['#frags'] !== fk) { H['#frags'] = fk; fr.hidden = !a2; fr.textContent = ''; for (const id of PARTS) { const i = document.createElement('i'); i.className = save.parts.includes(id) ? 'on' : ''; i.title = id; fr.append(i); } } // 알람 조각 4칸 (1차는 태엽만)
   const q = L('방울', 'Bells') + ` ${s.bells}` + (w.total.gold ? ` · ` + L('황금 츄르', 'Golden') + ` ${(save.goldIds[ci + 1] || []).length}/${w.total.gold}` : ''); if ($('#coins').textContent !== q) $('#coins').textContent = q;
   const b = s.bossOn && s.ents.find((e) => e.k === 'boss'); $('#boss').hidden = !b || b.gone || b.hp <= 0; $('#hint').classList.toggle('boss', !$('#boss').hidden); if (b) $('#boss i').style.width = clamp(b.hp / 42 * 100, 0, 100) + '%';
 }
@@ -269,7 +296,7 @@ function events() {
     if (e.t === 'hit') freeze = Math.max(freeze, e.big || e.crit ? 0.085 : 0.05); if (e.t === 'parry') { freeze = 0.12; slow = Math.max(slow, 0.18); } if (e.t === 'hurt') freeze = 0.07; if (e.t === 'kill') { freeze = 0.1; if (e.k === 'boss') { slow = 1.6; music(null); } else if (e.k === 'brute') slow = 0.8; }
     if (e.t === 'bell') bank(); if (e.t === 'hurt' || e.t === 'die') clean = false;
     if (e.t === 'gold') { const a = save.goldIds[ci + 1] || (save.goldIds[ci + 1] = []); if (!a.includes(e.id)) { a.push(e.id); store(); const g = golds(), got = PERKS.find((p) => p.n === g), nx = PERKS.find((p) => p.n > g); if (got) applyPerk(got); toast(got ? L(`간식장 열림! ${got.ko}: ${got.dko}`, `Unlocked! ${got.en}: ${got.den}`) + (got.ph ? L(' (간식장에서 보기)', ' (see Snacks)') : '') : L(`황금 츄르 ${g}개째! ${nx.n - g}개 더 모으면 ‘${nx.ko}’`, `Golden churu x${g}! ${nx.n - g} more for "${nx.en}"`)); } }
-    if (e.t === 'boss') music('boss'); if (e.t === 'heart' && !save.hearts.includes(ci + 1)) { save.hearts.push(ci + 1); store(); }
+    if (e.t === 'boss') { music('boss'); if (ci === 4 && !thrSeen) { thrSeen = true; throneNow = true; } } if (e.t === 'part' && !save.parts.includes(e.id)) { save.parts.push(e.id); store(); toast(L('알람 조각 ‘태엽’을 찾았다!', 'Found an alarm piece: the Spring!')); } if (e.t === 'heart' && !save.hearts.includes(ci + 1)) { save.hearts.push(ci + 1); store(); }
   }
   w.ev.length = 0;
 }
@@ -281,7 +308,7 @@ function snackPanel() {
     if (p.ph) { const t = document.createElement('button'); t.className = 'ph'; t.disabled = g < p.n; t.setAttribute('aria-label', g >= p.n ? L(p.ph.ko, p.ph.en) : L('잠긴 사진', 'Locked photo')); if (g >= p.n) { t.style.backgroundImage = `url(${p.ph.src})`; t.onclick = () => { sfx('page'); const v = $('#photo'); v.querySelector('img').src = p.ph.src; v.querySelector('figcaption').textContent = L(p.ph.ko, p.ph.en); v.hidden = false; }; } else t.textContent = '?'; li.append(t); } else li.append(document.createElement('span'));
     box.append(li); }
 }
-let stepAcc = 0, armRw = null;
+let stepAcc = 0, armRw = null, throneNow = false;
 function play(dt) {
   // 쓰러진 직후 0.2초 안에 누른 키는 그때까지 계속 누르고 있을 때만 되감는다 (길게 누르기). 0.2초 뒤에 누르면 바로
   if (!rw && w.s.p.dead) { const pd = w.s.p.dead; if (edge.jump || edge.rewind) { const b = edge.rewind ? 'rewind' : 'jump'; clearEdges(); if (pd >= 0.2) { armRw = null; if (canRewind()) startRewind(false, b); } else armRw = b; } else if (armRw && pd >= 0.2) { const b = armRw; armRw = null; if (isDown(b) && canRewind()) startRewind(false, b); } } else armRw = null;
@@ -291,10 +318,10 @@ function play(dt) {
   while (acc >= DT) {
     acc -= DT; const p0 = w.s.p; prev = { x: p0.x, y: p0.y, t: w.s.t }; w.step(readInput()); const p = w.s.p; if (Math.hypot(p.x - prev.x, p.y - prev.y) > 60) prev = { x: p.x, y: p.y, t: w.s.t };
     if (w.cpPending) { w.saveCp(); saveRunCp(); }
-    if (!p.dead && !w.s.win) { w.record(); chTime += DT; if (isRun && save.run && !save.set.easy) { save.run.time += DT; if (save.run.time >= save.run.limit) { mode = 'pause'; show('timeup'); return; } } }
+    if (!p.dead && !w.s.win) { w.record(); chTime += DT; if (isRun && save.run && !save.set.easy) { save.run.time += DT; if (Math.floor(save.run.time / 5) !== Math.floor((save.run.time - DT) / 5)) store(); /* 5초마다 저장: 새로고침으로 시간이 되돌아가지 않게 */ if (save.run.time >= save.run.limit) { mode = 'pause'; timeUp(); return; } } }
     const sh = view.shadowAt(w); w.shadow = sh ? sh.p : null; const moving = (q) => Math.abs(q.vx) > 60 || !q.g; if (sh && moving(sh.p) && moving(p) && Math.abs(sh.p.x - p.x) < 24 && Math.abs(sh.p.y - p.y) < 30) w.hitPlayer({ x: sh.p.x }, 1, false);
     if (p.g && Math.abs(p.vx) > 40) { const k = Math.floor(p.dist / (p.walk ? 26 : 44)); if (k !== stepAcc) { stepAcc = k; if (!p.walk) sfx('step'); } }
-    events(); if (freeze > 0) break; if (p.dead > 1 && mode === 'play') return onDead(); if (w.s.win && w.s.winT > 1 && mode === 'play') return onWin();
+    events(); if (throneNow) { throneNow = false; acc = 0; return story(THRONE, () => { resumeStory(); music('boss'); }, true); } if (freeze > 0) break; if (p.dead > 1 && mode === 'play') return onDead(); if (w.s.win && w.s.winT > 1 && mode === 'play') return onWin();
   }
   const p = w.s.p, h = w.hints.find((q) => p.x > q.x0 && p.x < q.x1); if (h !== hintOn) { hintOn = h; setHint(h ? L(h.ko, h.en) : null); }
   if (!w.s.bossOn) setIntense(w.s.ents.some((e) => isEnemy(e) && !e.gone && !['patrol', 'dead', 'up', 'sleep'].includes(e.st) && Math.abs(e.x - p.x) < 420) ? 1 : 0);
@@ -313,7 +340,7 @@ let rt = 0; addEventListener('resize', () => { cancelAnimationFrame(rt); rt = re
 // ───────── 시작 ─────────
 setVolume({ music: save.set.music, sfx: save.set.sfx }); view.outfit = OUTFITS.find((o) => o.id === save.outfit) || OUTFITS[0]; view.setTheme('hills'); applyLang(); toTitle();
 if (!STATIC) fetch('api/info').then((r) => r.json()).then((j) => { lanUrl = j.url; lanText(); }).catch(() => {});
-if (new URLSearchParams(location.search).has('qa')) window.__kk = { get w() { return w; }, get mode() { return mode; }, get save() { return save; }, get lives() { return lives; }, get rw() { return rw; }, view, start: (i, run) => { isRun = !!run; if (run) save.run = { ch: i + 1, time: 0, limit: LIMIT }; startChapter(i); }, story: (k) => story({ INTRO, MIRROR, OUTRO }[k], toTitle), ending, toTitle, set chTime(v) { chTime = v; }, setRunTime: (v) => { save.run.time = v; }, setLives: (n) => { lives = n; } };
+if (new URLSearchParams(location.search).has('qa')) window.__kk = { get w() { return w; }, get mode() { return mode; }, get save() { return save; }, get lives() { return lives; }, get rw() { return rw; }, view, start: (i, run) => { isRun = !!run; if (run) save.run = { ch: i + 1, time: 0, limit: LIMIT }; startChapter(i); }, enter: (i) => { isRun = false; enterChapter(i); }, story: (k) => story({ INTRO, MIRROR, OUTRO, CLUE, THRONE, EMPTY, OWL, UNDER, TBC }[k], toTitle), get st() { return st; }, nextStory, skipStory, refreshTitle, get thrSeen() { return thrSeen; }, ending, toTitle, set chTime(v) { chTime = v; }, setRunTime: (v) => { save.run.time = v; }, setLives: (n) => { lives = n; } };
 requestAnimationFrame((t) => { last = t; frame(t); });
 // 첫 화면: 타이틀 그림(title_hero·정면 꾸꾸)과 글꼴이 준비될 때까지 index.html 의 로딩 화면(#kkBoot)을 덮어 둔다 → 예전 폴백 타이틀이 잠깐 보였다 바뀌지 않게.
 // 실패해도 coreReady 는 풀리고, 접속 후 4초가 넘으면 그냥 연다(폴백 그림으로라도 멈추지 않게)

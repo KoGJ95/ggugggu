@@ -1,0 +1,25 @@
+{
+  "image": "ch6_icons.png",
+  "scale": 2,
+  "iconSize": 96,
+  "frames": {
+    "windup_key": {
+      "x": 0,
+      "y": 0,
+      "w": 96,
+      "h": 96
+    },
+    "lantern_off": {
+      "x": 96,
+      "y": 0,
+      "w": 96,
+      "h": 96
+    },
+    "lantern_on": {
+      "x": 192,
+      "y": 0,
+      "w": 96,
+      "h": 96
+    }
+  }
+}

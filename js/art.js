@@ -8,6 +8,7 @@ export const THEMES = {
   box: { sky: ['#fff0cf', '#ffe6b8', '#fbd79c'], amb: '#fffaf0', base: '#dfae70', deep: '#c08d50', light: '#f6d6a2', trim: '#fff4d8', top: '#eec488', far: ['#fbdca8', '#f0c88e', '#e5b577'], warm: '#ffe08a', mote: '#fff6d8', mk: 'mote' },
   toy: { sky: ['#fff1dc', '#ffe3d0', '#ffd3c8'], amb: '#fffaf5', base: '#ffc07a', deep: '#f0a05e', light: '#ffe3b8', trim: '#fff6e0', top: '#fff0d2', far: ['#ffdccb', '#ffcabb', '#f8b4a8'], warm: '#ffd96a', mote: '#ffe9a8', mk: 'star' },
   candy: { sky: ['#ff9ecb', '#ffc1dc', '#ffdfe9', '#fff3df'], sun: [0.28, 0.25, 62], amb: '#fffafc', base: '#f7cd9f', deep: '#e6ad78', light: '#fff0d4', trim: '#ff8fbc', top: '#ff9cc6', far: ['#ffc9e0', '#fbb2d2', '#f09cc4'], warm: '#fff0a8', mote: '#ffffff', mk: 'petal' },
+  dust: { sky: ['#2c2742', '#3a3354', '#4a3f63'], amb: '#4a4466', base: '#8a7a92', deep: '#5f5470', light: '#b9a9c0', trim: '#ffd98a', top: '#cdbfd4', far: ['#3e3656', '#4a4062', '#57496e'], warm: '#ffe6a0', mote: '#d8d0e8', mk: 'mote' }, // 6장 침대 밑: 어두운 바탕(amb)이라 방울등·꾸꾸 둘레만 밝다
   castle: { sky: ['#8ea6fa', '#b5bbff', '#dccbff', '#ffe4f0'], amb: '#fdfbff', base: '#dfdafc', deep: '#bdb4f0', light: '#fbfaff', trim: '#ffd468', top: '#ffffff', far: ['#d3cdfd', '#c2baf8', '#afa5f0'], warm: '#fff0a8', mote: '#fffbe0', mk: 'star' },
 };
 for (const k in THEMES) { const t = THEMES[k]; t.fog = 'rgba(255,255,255,.30)'; t.dark = t.deep; t.rim = '#ffffff'; }
@@ -52,6 +53,12 @@ const catHill = (x, cx, y, r, c, ears, face) => { // 고양이 귀가 달린 언
 export function paintLayers(name, th, k) {
   const out = [], mk = (f, vy, fn) => { const c = cv(LW * k, LH * k), x = c.getContext('2d'); x.scale(k, k); fn(x); out.push({ c, f, vy }); };
   const soft = (x, y0, a = 0.5) => { const g = x.createLinearGradient(0, y0, 0, LH); g.addColorStop(0, 'rgba(255,255,255,0)'); g.addColorStop(1, `rgba(255,255,255,${a})`); x.globalCompositeOperation = 'source-atop'; x.fillStyle = g; x.fillRect(0, y0, LW, LH - y0); x.globalCompositeOperation = 'source-over'; };
+  if (name === 'dust') { // 침대 밑: 위로 침대 널빤지, 멀리 먼지 언덕과 잃어버린 물건 실루엣, 떠다니는 빛 (임시 코드 그림)
+    mk(0.05, 0.04, (x) => { const g = x.createLinearGradient(0, 0, 0, LH); g.addColorStop(0, '#1e1a2e'); g.addColorStop(1, '#3a3152'); x.fillStyle = g; x.fillRect(0, 0, LW, LH); wrap(x, () => { for (let i = 0; i < 12; i++) { RR(x, i * 125 + 6, 40, 112, 46, 8, '#3b3046'); RR(x, i * 125 + 10, 44, 104, 8, 4, '#4c3f58'); } RR(x, 0, 90, LW, 18, 0, '#2a2236'); }); });
+    mk(0.16, 0.1, (x) => wrap(x, () => { for (const [a, r, c] of [[120, 160, '#3e3656'], [420, 220, '#433a5c'], [760, 180, '#3e3656'], [1080, 240, '#433a5c'], [1380, 170, '#3e3656']]) { bump(x, a, 560 - r * 0.6, r, r * 0.9, c); for (let k = 0; k < 7; k++) E(x, a + Math.cos(k) * r * 0.7, 560 - r * 0.55 + Math.sin(k * 2.3) * 14, 14, 10, 'rgba(120,110,150,.35)'); } RR(x, 600, 470, 90, 60, 20, '#4a4062'); E(x, 645, 500, 10, 10, '#3a3152'); E(x, 300, 520, 26, 26, '#4a4062'); E(x, 300, 520, 10, 10, '#3e3656'); }));
+    mk(0.34, 0.2, (x) => wrap(x, () => { for (let i = 0; i < 40; i++) { const a = hash2(i, 3) * LW, b = 160 + hash2(i, 7) * 520; x.globalAlpha = 0.25 + hash2(i, 9) * 0.35; x.drawImage(glow('#ffe6a0'), a - 10, b - 10, 20, 20); } x.globalAlpha = 1; }));
+    return out;
+  }
   if (name === 'hills') {
     mk(0.05, 0.05, (x) => wrap(x, () => { for (const [a, b, s] of [[150, 220, 0.9], [480, 120, 0.62], [760, 290, 1.2], [1090, 170, 0.8], [1360, 310, 1]]) cloud(x, a, b, s, 'rgba(255,255,255,.95)'); for (let i = 0; i < 6; i++) cloud(x, i * 270 + 60, 470 + (i % 2) * 24, 1.7, 'rgba(255,255,255,.75)'); }));
     mk(0.16, 0.1, (x) => { wrap(x, () => { catHill(x, 190, 395, 185, '#bfe9d2', 1, '#8fcfb0'); catHill(x, 800, 360, 220, '#b4e4ca', 1, '#86c7a6'); catHill(x, 1230, 420, 170, '#c9eed8', 1, '#97d3b5'); for (const [a, r] of [[480, 190], [1010, 180], [1420, 190]]) bump(x, a, 470, r, 90, '#b9e6d0');
@@ -95,6 +102,7 @@ const mix = (a, b, t) => { const A = hex(a), B = hex(b); return `rgb(${A.map((v,
 const BLK = ['#ffb0ba', '#a9dcf7', '#ffdf94', '#b9ebcb', '#d3c1ff', '#ffc99a'];
 export function paintTile(x, W, th, tx, ty, name) {
   const s = (a, b) => { const v = W.tile(a, Math.min(b, W.H - 1)); return v === 1 || v === 3; }, X = tx * T, Y = ty * T, v = ty >= W.H ? (s(tx, ty) ? 1 : 0) : W.tile(tx, ty);
+  if (W.hid && W.hid.has(ty * W.W + tx)) return; // 숨은 발판은 굽지 않는다 (view 가 켜짐·꺼짐을 따로 그린다)
   if (v === 2) { // 통과 발판: 나무 선반과 레이스
     const l = W.tile(tx - 1, ty) !== 2, r = W.tile(tx + 1, ty) !== 2; for (let i = 0; i < 4; i++) E(x, X + i * 12 + 6, Y + 10, 6.4, 7, (tx * 4 + i) % 2 ? '#ff9fb2' : '#fffaf0'); RR(x, X - (l ? 4 : 0), Y, T + (l ? 4 : 0) + (r ? 4 : 0) + 0.5, 10, [l ? 5 : 0, r ? 5 : 0, r ? 5 : 0, l ? 5 : 0], '#e2a96c'); x.fillStyle = '#f8d3a0'; x.fillRect(X - (l ? 2 : 0), Y, T + (l ? 2 : 0) + (r ? 2 : 0), 3.5); return;
   }
@@ -110,6 +118,9 @@ export function paintTile(x, W, th, tx, ty, name) {
     const c = BLK[Math.floor(hash2(tx * 5 + 1, ty * 7 + 2) * 6)]; x.fillStyle = mix(c, '#ffffff', 0.05); x.fillRect(X, Y, T + 1, T + 1); x.fillStyle = 'rgba(255,255,255,.55)'; x.fillRect(X, Y, T, 3); x.fillRect(X, Y, 3, T); x.fillStyle = 'rgba(160,90,60,.14)'; x.fillRect(X, Y + T - 4, T, 4); x.fillRect(X + T - 4, Y, 4, T); RR(x, X + 9, Y + 9, 30, 30, 6, 'rgba(255,255,255,.34)'); const q = Math.floor(n * 7), w = 'rgba(255,255,255,.9)'; if (q === 0) star(x, X + 24, Y + 25, 11, w); else if (q === 1) pawp(x, X + 24, Y + 24, 11, w); else if (q === 2) E(x, X + 24, Y + 24, 8, 8, w); else if (q === 3) flower(x, X + 24, Y + 24, 6, w, c);
   } else if (name === 'candy') { // 케이크
     const r = ((ty % 3) + 3) % 3; x.fillStyle = r === 2 ? '#fff3e4' : mix(th.base, th.deep, hash2(tx >> 1, ty) * 0.2); x.fillRect(X, Y, T + 1, T + 1); if (r === 2) { for (let i = 0; i < 2; i++) { E(x, X + 12 + i * 24, Y + 24, 8, 10, '#ff7f9c'); E(x, X + 12 + i * 24, Y + 24, 4, 6, '#ffc2cf'); } x.fillStyle = th.base; for (let i = 0; i < 4; i++) E(x, X + 6 + i * 12, Y + T + 2, 7, 5, th.base); } else for (let i = 0; i < 6; i++) E(x, X + hash2(tx * 6 + i, ty) * T, Y + hash2(tx, ty * 6 + i) * T, 2.2, 1.5, 'rgba(200,130,80,.28)');
+  } else if (name === 'dust') { // 침대 밑 먼지 펠트
+    x.fillStyle = mix(th.base, th.deep, hash2(tx >> 1, ty) * 0.35); x.fillRect(X, Y, T + 1, T + 1); for (let i = 0; i < 4; i++) E(x, X + 6 + hash2(tx * 4 + i, ty) * 36, Y + 8 + hash2(tx, ty * 4 + i) * 32, 5, 3.5, 'rgba(220,210,235,.22)');
+    if (up) { x.fillStyle = '#cdbfd4'; x.beginPath(); for (let i = 0; i <= 6; i++) x.lineTo(X + i * 8, Y + 4 + (i % 2) * 3); x.lineTo(X + T, Y); x.lineTo(X, Y); x.fill(); }
   } else { // 구름 대리석
     const o = (ty % 2) * 24, q = hash2(Math.floor((X + o) / 48), ty); x.fillStyle = mix(th.base, q > 0.5 ? th.light : th.deep, Math.abs(q - 0.5) * 0.6); x.fillRect(X, Y, T + 1, T + 1); x.strokeStyle = 'rgba(255,255,255,.9)'; x.lineWidth = 2.4; x.beginPath(); x.moveTo(X, Y + 1); x.lineTo(X + T, Y + 1); x.moveTo(X + o + 0.5, Y); x.lineTo(X + o + 0.5, Y + T); x.stroke(); if (n > 0.86) star(x, X + (o ? 48 : 24) - 0, Y + 25, 9, '#ffe08a');
   }
@@ -124,7 +135,7 @@ export function paintTile(x, W, th, tx, ty, name) {
     const l = lf ? 5 : 0, r = rt ? 5 : 0, w = T + l + r + 0.5;
     if (name === 'hills') { for (let i = 0; i < 4; i++) E(x, X + 6 + i * 12, Y + 10, 8, 6, '#d5ece6'); for (let i = 0; i < 4; i++) E(x, X + 6 + i * 12, Y + 8, 8, 6, '#fffaf0'); RR(x, X - l, Y, w, 10, [lf ? 6 : 0, rt ? 6 : 0, 0, 0], '#fffaf0'); x.fillStyle = '#ffffff'; x.fillRect(X, Y, T + 0.5, 2.5); }
     else if (name === 'candy') { x.fillStyle = '#f07fb0'; x.beginPath(); x.roundRect(X - l, Y + 2, w, 11, [7, 7, 0, 0]); for (let i = 0; i < 4; i++) { const h = 6 + hash2(tx * 4 + i, 9) * 11; x.roundRect(X + i * 12 + 0.5, Y + 6, 11, 8 + h, 6); } x.fill(); x.fillStyle = th.top; x.beginPath(); x.roundRect(X - l, Y, w, 11, [lf ? 7 : 0, rt ? 7 : 0, 0, 0]); for (let i = 0; i < 4; i++) { const h = 6 + hash2(tx * 4 + i, 9) * 11; x.roundRect(X + i * 12 + 0.5, Y + 4, 11, 7 + h, 6); } x.fill(); x.fillStyle = 'rgba(255,255,255,.75)'; x.fillRect(X, Y + 1, T + 0.5, 3); for (let i = 0; i < 3; i++) { x.save(); x.translate(X + 8 + i * 15, Y + 8); x.rotate(hash2(tx + i, 3) * 3); x.fillStyle = ['#fff59a', '#a8ecff', '#ffffff', '#c9b2ff'][(tx + i) & 3]; x.fillRect(-3, -1, 6, 2); x.restore(); } }
-    else { const c = { box: ['#f9dcae', '#c8955a'], toy: ['#fff6e4', '#eec39a'], castle: ['#ffffff', '#ffd468'] }[name]; RR(x, X - l, Y + 3, w, 11, [lf ? 5 : 0, rt ? 5 : 0, rt ? 5 : 0, lf ? 5 : 0], c[1]); RR(x, X - l, Y, w, 10, [lf ? 5 : 0, rt ? 5 : 0, rt ? 5 : 0, lf ? 5 : 0], c[0]); if (name === 'box') { x.fillStyle = 'rgba(170,115,60,.4)'; for (let i = 0; i < 8; i++) { x.beginPath(); x.moveTo(X + i * 6, Y + 8); x.lineTo(X + i * 6 + 3, Y + 4); x.lineTo(X + i * 6 + 6, Y + 8); x.fill(); } } }
+    else { const c = { box: ['#f9dcae', '#c8955a'], toy: ['#fff6e4', '#eec39a'], castle: ['#ffffff', '#ffd468'], dust: ['#cdbfd4', '#8a7a92'] }[name] || ['#ffffff', '#cccccc']; RR(x, X - l, Y + 3, w, 11, [lf ? 5 : 0, rt ? 5 : 0, rt ? 5 : 0, lf ? 5 : 0], c[1]); RR(x, X - l, Y, w, 10, [lf ? 5 : 0, rt ? 5 : 0, rt ? 5 : 0, lf ? 5 : 0], c[0]); if (name === 'box') { x.fillStyle = 'rgba(170,115,60,.4)'; for (let i = 0; i < 8; i++) { x.beginPath(); x.moveTo(X + i * 6, Y + 8); x.lineTo(X + i * 6 + 3, Y + 4); x.lineTo(X + i * 6 + 6, Y + 8); x.fill(); } } }
   }
 }
 // 바닥 장식 (충돌 없음)

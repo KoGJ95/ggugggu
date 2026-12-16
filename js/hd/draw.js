@@ -56,7 +56,8 @@ export function tile(x, W, theme, tx, ty) {
   else if (up) row('solid_tl', 'solid_tm', 'solid_tr', lf, rt); else row('solid_ml', 'solid_mm', 'solid_mr', lf, rt, 0, 11); // 몸통 칸 위쪽의 짙은 접힘 띠(11px)는 잘라 내야 세로로 이어 붙였을 때 줄무늬가 안 생긴다
   // 깊은 곳은 접힘 음영색으로 살짝 가라앉힌다
   let d = 4; outer: for (let r = 1; r < 4; r++) for (let a = -r; a <= r; a++) for (let b = -r; b <= r; b++) if (Math.max(Math.abs(a), Math.abs(b)) === r && !s(tx + a, ty + b)) { d = r; break outer; }
-  if (d > 1 && v !== 3) { x.fillStyle = `rgba(47,100,94,${DEEP[d]})`; x.fillRect(X, Y, T + 0.5, T + 0.5); }
+  if (d > 1 && v !== 3) { x.fillStyle = `rgba(${theme === 'dust' ? '30,22,46' : '47,100,94'},${DEEP[d]})`; x.fillRect(X, Y, T + 0.5, T + 0.5); }
+  if (v === 3 && !t.scratcher_mid) for (const sd of [lf ? -1 : 0, rt ? 1 : 0]) if (sd) { const x0 = sd < 0 ? X : X + T - 18, g = x.createLinearGradient(x0, 0, x0 + 18, 0); g.addColorStop(0, '#c9955a'); g.addColorStop(0.5, '#f3d9a8'); g.addColorStop(1, '#b98548'); x.fillStyle = g; x.fillRect(x0, Y, 18, T + 0.5); x.strokeStyle = 'rgba(110,70,40,.55)'; x.lineWidth = 2; for (let k = 0; k < 4; k++) { x.beginPath(); x.moveTo(x0, Y + k * 12 + 2); x.lineTo(x0 + 18, Y + k * 12 + 8); x.stroke(); } } // 스크래처 그림이 없는 시트(6장)는 삼줄 띠를 덧그린다
   if (dn) { x.strokeStyle = INK; x.globalAlpha = 0.6; x.lineWidth = 1.6; x.lineCap = 'round'; x.beginPath(); x.moveTo(X + (lf ? 3 : 0), Y + T - 0.8); x.lineTo(X + T - (rt ? 3 : 0), Y + T - 0.8); x.stroke(); x.globalAlpha = 1; }
   return true;
 }
@@ -159,13 +160,13 @@ export class CatSprite {
 }
 
 // ───────── 적 스프라이트 (시트에 있는 종류만: 1장 rat·bat …) ─────────
-const ESC = { rat: 1, rat_guard: 0.9, bat: 0.8, spear: 0.95, cobra: 0.8, brute: 1.45, boss: 1.15 }; // 그림 크기 → 기존 적 크기에 맞춘 배율
+const ESC = { rat: 1, rat_guard: 0.9, bat: 0.8, spear: 0.95, cobra: 0.8, brute: 1.45, boss: 1.15, dustbunny: 0.62, dustbunny_mini: 0.62 }; // 그림 크기 → 기존 적 크기에 맞춘 배율
 // 상태 → 클립 후보 (없으면 다음 후보, 마지막은 patrol)
 const ECLIP = { wind: ['wind', 'strike'], swind: ['wind', 'strike'], cwind: ['wind', 'strike'], strike: ['strike'], rec: ['rec', 'strike'], dive: ['dive', 'patrol'], hurt: ['hurt', 'patrol'], stun: ['stun', 'hurt', 'patrol'], dead: ['dead', 'hurt', 'patrol'], orbs: ['cast'], pillars: ['cast'], summon: ['cast'], intro: ['cast'], tele: ['cast'] };
 // 공격 한 번(예비동작 wind → 베기 strike → 회복 rec)을 attack 클립 4프레임에 나눠 싣는다: 0 = 예비, 1~2 = 베기, 3 = 회복
-const ATK = { wind: 0, swind: 0, cwind: 0, strike: 1, slam: 1, rec: 3 };
+const ATK = { wind: 0, swind: 0, cwind: 0, strike: 1, slam: 1, ram: 2, rec: 3 };
 // 문지기형 칼쥐(gk)는 철모·방패 시트가 있으면 그것으로
-export const enemySheet = (e) => (e.k === 'rat' && e.gk && HD.enemies.has('rat_guard') ? 'rat_guard' : e.k);
+export const enemySheet = (e) => (e.k === 'rat' && e.gk && HD.enemies.has('rat_guard') ? 'rat_guard' : e.k === 'bunny' ? 'dustbunny' : e.k === 'bun' ? 'dustbunny_mini' : e.k); // 먼지토끼(큰·작은)는 enemy_dustbunny 시트
 export function enemySprite(e, t) {
   const key = enemySheet(e); if (!HD.enemies.has(key)) return null; const A = (n) => anim(key + '/' + n); let a = null, i = 0;
   const atk = A('attack') || A('strike'), cast = A('cast');

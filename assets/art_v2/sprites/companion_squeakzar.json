@@ -1,0 +1,48 @@
+{
+  "image": "companion_squeakzar.png",
+  "scale": 2,
+  "facing": "right",
+  "anchor": [
+    0.5,
+    0.9
+  ],
+  "note": "Tiny plush cloth mouse companion riding on Kkukku's red scarf (display at ~24-28 world px).",
+  "frames": {
+    "idle_0": {
+      "x": 0,
+      "y": 0,
+      "w": 96,
+      "h": 96
+    },
+    "idle_1": {
+      "x": 96,
+      "y": 0,
+      "w": 96,
+      "h": 96
+    },
+    "idle_2": {
+      "x": 192,
+      "y": 0,
+      "w": 96,
+      "h": 96
+    },
+    "idle_3": {
+      "x": 288,
+      "y": 0,
+      "w": 96,
+      "h": 96
+    }
+  },
+  "animations": {
+    "idle": {
+      "frames": [
+        "idle_0",
+        "idle_1",
+        "idle_2",
+        "idle_3"
+      ],
+      "fps": 6,
+      "loop": true
+    }
+  }
+}

@@ -19,7 +19,8 @@
         "scaleTo": 1.04,
         "dx": 0,
         "dy": -8
-      }
+      },
+      "v2Foreshadow": "small brown owl alarm clock added on bedside nightstand"
     },
     "grab": {
       "ready": true,
@@ -77,6 +78,76 @@
         "scaleTo": 1.04,
         "dx": 0,
         "dy": -6
+      }
+    },
+    "clue": {
+      "ready": true,
+      "webp": "cutscenes/clue.webp",
+      "jpg": "cutscenes/clue.jpg",
+      "usage": [
+        "CH2_AFTER"
+      ],
+      "kenBurns": {
+        "scaleFrom": 1.0,
+        "scaleTo": 1.05,
+        "dx": 6,
+        "dy": -4
+      }
+    },
+    "throne": {
+      "ready": true,
+      "webp": "cutscenes/throne.webp",
+      "jpg": "cutscenes/throne.jpg",
+      "usage": [
+        "CH5_PREBOSS"
+      ],
+      "kenBurns": {
+        "scaleFrom": 1.0,
+        "scaleTo": 1.05,
+        "dx": -6,
+        "dy": -4
+      }
+    },
+    "empty": {
+      "ready": true,
+      "webp": "cutscenes/empty.webp",
+      "jpg": "cutscenes/empty.jpg",
+      "usage": [
+        "CH5_POSTBOSS"
+      ],
+      "kenBurns": {
+        "scaleFrom": 1.0,
+        "scaleTo": 1.04,
+        "dx": 0,
+        "dy": -4
+      }
+    },
+    "owl": {
+      "ready": true,
+      "webp": "cutscenes/owl.webp",
+      "jpg": "cutscenes/owl.jpg",
+      "usage": [
+        "CH5_REVEAL"
+      ],
+      "kenBurns": {
+        "scaleFrom": 1.0,
+        "scaleTo": 1.07,
+        "dx": 0,
+        "dy": -10
+      }
+    },
+    "under": {
+      "ready": true,
+      "webp": "cutscenes/under.webp",
+      "jpg": "cutscenes/under.jpg",
+      "usage": [
+        "CH6_INTRO"
+      ],
+      "kenBurns": {
+        "scaleFrom": 1.0,
+        "scaleTo": 1.05,
+        "dx": 10,
+        "dy": -4
       }
     }
   }

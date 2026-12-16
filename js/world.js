@@ -14,9 +14,12 @@ const ENEMY = {
   cobra: { w: 28, h: 46, hp: 2 },
   brute: { w: 52, h: 76, hp: 12 },
   boss: { w: 34, h: 66, hp: 42 },
+  bunny: { w: 30, h: 30, hp: 3 }, // 먼지토끼: 냥펀치에 둘로 갈라진다 (대시·내려찍기·패링 뒤에는 한 번에 흩어짐)
+  bun: { w: 20, h: 20, hp: 1 }, // 갈라진 작은 먼지토끼
 };
+export const LAMP_T = 5, LAMP_EZ = 8, LAMP_R = 6, LAMP_WARN = 1.2; // 방울등: 켜지는 시간(이야기 모드), 숨은 발판을 켜는 반지름(칸), 깜빡임 시작
 export const isEnemy = (e) => e.k in ENEMY;
-const CH2EN = { R: 'rat', Q: 'rat', L: 'spear', V: 'bat', O: 'cobra', M: 'brute', Z: 'boss' };
+const CH2EN = { R: 'rat', Q: 'rat', L: 'spear', V: 'bat', O: 'cobra', M: 'brute', Z: 'boss', D: 'bunny' };
 const NOIN = {};
 
 export class World {
@@ -42,7 +45,7 @@ export class World {
     const ents = [];
     const at = (x, y) => (y < 0 || y >= H || x < 0 || x >= W ? '.' : map[y][x]);
     let sx = 100, sy = 100;
-    const gateIds = {};
+    const gateIds = {}, hidT = [];
     for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
       const c = at(x, y), cx = (x + 0.5) * T, by = (y + 1) * T;
       const code = c.codePointAt(0);
@@ -64,6 +67,9 @@ export class World {
       else if (c === 'K') ents.push({ k: 'cp', x: cx, y: by, on: 0 });
       else if (c === 'E') { ents.push({ k: 'exit', x: cx, y: by }); this.exit = { x: cx, y: by }; }
       else if (c === 'T') this.torches.push({ x: cx, y: by - T / 2 });
+      else if (c === 'B') ents.push({ k: 'lamp', x: cx, y: by - T / 2, t: 0, hit: -1 }); // 방울등 (남은 시간 t 는 되감기·방석 저장에 들어가도록 s.ents 에)
+      else if (c === 'H') hidT.push([x, y]); // 숨은 발판: 근처 방울등이 켜진 동안만 통과발판처럼 단단
+      else if (c === 'W') ents.push({ k: 'part', id: 'spring', x: cx, y: by - 22, got: 0 }); // 알람 조각: 태엽
       else if (c === '@') { sx = cx; sy = by; }
       else if (code >= 0xe000 && code < 0xe100) ents.push({ k: 'plate', x: cx, y: by, id: code - 0xe000, on: 0 });
       else if (code >= 0xe100 && code < 0xe200) {
@@ -79,6 +85,8 @@ export class World {
       }
     }
     for (const g of ents) if (g.k === 'gate' && g.arena && (this.gatesMeta[g.id] || {}).keeper) for (const e of ents) if (e.k === 'rat' && e.x >= g.arena[0] && e.x <= g.arena[1]) e.gk = 1;
+    this.hid = new Map(); this.hidList = hidT; // 타일 번호 → 그 발판을 켜는 방울등(ents 번호) 목록
+    for (const [x, y] of hidT) { const ls = []; ents.forEach((e, i) => { if (e.k === 'lamp' && Math.hypot(e.x - (x + 0.5) * T, e.y - (y + 0.5) * T) <= LAMP_R * T + 1) ls.push(i); }); this.hid.set(y * W + x, ls); }
     this.total = { bell: ents.filter((e) => e.k === 'bell').length, gold: ents.filter((e) => e.k === 'gold').length };
     const maxHp = this.opt.maxHp || 3;
     this.s = {
@@ -104,8 +112,11 @@ export class World {
     if (tx < 0 || tx >= this.W) return 1;
     if (ty < 0) return this.level.indoor ? 1 : 0;
     if (ty >= this.H) return 0;
-    return this.g[ty * this.W + tx];
+    const i = ty * this.W + tx, v = this.g[i];
+    if (v === 0 && this.hid.size && this.hidOn(i)) return 2;
+    return v;
   }
+  hidOn(i) { const ls = this.hid.get(i); if (!ls) return false; for (const k of ls) if (this.s.ents[k].t > 0) return true; return false; }
   solid(tx, ty) {
     const v = this.tile(tx, ty);
     if (v === 1 || v === 3) return true;
@@ -179,6 +190,7 @@ export class World {
     const s = this.s;
     s.t += DT;
     this.stepPlayer(inp);
+    if (s.p.dT > 0 && !s.p.dead) for (const e of s.ents) if ((e.k === 'bunny' || e.k === 'bun') && !e.gone && e.st !== 'dead' && Math.abs(e.x - s.p.x) < ENEMY[e.k].w / 2 + PH.HW + 4 && s.p.y > e.y - ENEMY[e.k].h - 6 && s.p.y - PH.H < e.y + 4) this.hitEnemy(e, 1, false, 'dash'); // 대시로 먼지토끼를 뚫고 지나가면 흩어진다 (대시 공격 판정은 먼지토끼에만)
     for (const e of s.ents) this.stepEnt(e);
     this.stepProj();
     const p = s.p;
@@ -196,7 +208,7 @@ export class World {
   safeLevel() {
     const s = this.s, p = s.p;
     if (p.dead || s.win || !p.g || p.plat >= 0 || p.hurt > 0 || p.hp <= 0) return 0;
-    const floor = (x) => { const tx = Math.floor(x / T), ty = Math.floor((p.y + 2) / T); return this.solid(tx, ty) || this.tile(tx, ty) === 2; };
+    const floor = (x) => { const tx = Math.floor(x / T), ty = Math.floor((p.y + 2) / T); if (this.hid.has(ty * this.W + tx)) return false; return this.solid(tx, ty) || this.tile(tx, ty) === 2; }; // 숨은 발판 위는 복귀 자리로 보지 않는다 (등이 꺼지면 떨어짐)
     if (!floor(p.x - 40) || !floor(p.x) || !floor(p.x + 40)) return 0; // 발밑과 양옆 한 칸 가까이 땅이 있어야 (낭떠러지 끝 제외)
     let lv = 2;
     for (const e of s.ents) {
@@ -469,6 +481,7 @@ export class World {
         if (p.atk === 4) { p.vy = -380; p.jumped = 0; p.airAtk = 0; p.dj = 0; }
       }
     }
+    for (const e of s.ents) if (e.k === 'lamp' && e.hit !== p.hitOn && e.x + 16 > x0 && e.x - 16 < x1 && e.y + 18 > y0 && e.y - 18 < y1) { e.hit = p.hitOn; const was = e.t; e.t = this.opt.easy ? LAMP_EZ : LAMP_T; this.emit('lamp', e.x, e.y, { re: was > 0 }); } // 방울등: 치면 켜지고, 다시 치면 처음부터
     for (const q of s.pr) if (!q.own && (q.k === 'dart' || q.k === 'venom' || q.k === 'orb') && q.x > x0 - 8 && q.x < x1 + 8 && q.y > y0 && q.y < y1) this.reflect(q);
   }
   reflect(q) {
@@ -478,9 +491,11 @@ export class World {
     else { q.vx = -q.vx * 1.4; q.vy = -q.vy * 0.5; }
     this.emit('parry', q.x, q.y);
   }
-  hitEnemy(e, dmg, proj) {
+  hitEnemy(e, dmg, proj, how) {
     const s = this.s, p = s.p, d = ENEMY[e.k], dir = e.x >= p.x ? 1 : -1;
     if (e.st === 'dead' || e.gone || e.st === 'tele' || e.st === 'sleep') return;
+    if (e.k === 'bunny' || e.k === 'bun') return this.hitBunny(e, dir, proj, how);
+    if (e.k === 'boss' && !proj && ['swind', 'orbs', 'pillars', 'intro', 'summon'].includes(e.st)) { this.emit('block', e.x - dir * 20, e.y - 40); p.vx = -dir * 260; p.atk = 0; return; } // 찍자르: 베기 예고·마법 중에는 냥펀치를 막는다 → 연타 대신 패링(휘청)·되받아치기로 (v2 중간 보스 조정)
     const facing = e.dir === -dir;
     if (e.gk && !proj && facing && e.st !== 'stun') { // 문지기: 정면 공격은 막고 곧바로 반격 자세 → 반격을 패링하거나 등 뒤로 돌아가야 한다 (이야기 모드: 예고가 길고 반격은 밀쳐내기만)
       this.emit('block', e.x - dir * 18, e.y - 28); p.vx = -dir * 230; p.atk = 0;
@@ -510,10 +525,62 @@ export class World {
     else if (e.k === 'boss' && e.st !== 'stun') { e.n2 = (e.n2 || 0) + 1; if (e.n2 >= 3) { e.n2 = 0; this.bossTele(e); } }
   }
 
+  // 먼지토끼: 작은 토끼·휘청(패링 뒤)·내려찍기·대시·되받아친 투사체는 한 번에 흩어지고, 큰 토끼를 보통 냥펀치로 치면 작은 토끼 둘로 갈라진다(한 번만)
+  hitBunny(e, dir, proj, how) {
+    const s = this.s, p = s.p, d = ENEMY[e.k];
+    if (e.k === 'bun' || e.st === 'stun' || proj || how === 'dash' || p.atk === 4) {
+      const crit = e.st === 'stun'; e.hp = 0; e.st = 'dead'; e.t = 0; e.vx = dir * 120; e.vy = -200; s.kills++;
+      this.emit('hit', e.x - dir * 6, e.y - d.h * 0.5, { crit, dir, big: true }); this.emit('kill', e.x, e.y - d.h / 2, { k: e.k }); this.emit('poof', e.x, e.y - d.h / 2, { k: e.k });
+      if (p.atk === 4 && !proj && how !== 'dash') { p.vy = -380; p.jumped = 0; p.airAtk = 0; p.dj = 0; }
+      return;
+    }
+    e.gone = 1; e.st = 'dead'; this.emit('hit', e.x - dir * 6, e.y - d.h * 0.5, { dir }); this.emit('split', e.x, e.y - d.h / 2);
+    for (const q of [-1, 1]) s.ents.push({ k: 'bun', x: e.x + q * 8, y: e.y - 2, hx: e.hx, hy: e.hy, vx: q * 210, vy: -330, dir: -q, hp: 1, st: 'split', t: 0, cd: 0, n: 0, gone: 0, hit: p.hitOn, g: 0 });
+  }
+  stepBunny(e, dx, dy, ad, sg) {
+    const s = this.s, p = s.p, d = ENEMY[e.k], sm = e.k === 'bun', ez = this.ez, see = ad < 380 && Math.abs(dy) < 130 && !p.dead && this.los(e);
+    const ahead = (q) => this.groundAt(e.x + q * 40, e.y) && this.groundAt(e.x + q * 80, e.y);
+    switch (e.st) {
+      case 'patrol':
+        if (e.g && e.t > 1.1 + this.rand()) { e.t = 0; const q = Math.abs(e.x - e.hx) > 60 ? Math.sign(e.hx - e.x) : this.rand() < 0.5 ? -1 : 1; e.dir = q; e.vy = -210; e.vx = ahead(q) ? q * 70 : 0; }
+        if (see && Math.abs(dy) < 70) { e.st = 'chase'; e.t = 0; e.cd = 0.2; e.dir = sg; this.emit('alert', e.x, e.y - d.h - 14); }
+        break;
+      case 'chase':
+        e.dir = sg;
+        if (!see) { if (e.t > 3) { e.st = 'patrol'; e.t = 0; } } else e.t = 0;
+        if (e.g && e.cd <= 0) {
+          if (ad < (sm ? 120 : 112) && Math.abs(dy) < 44) { e.st = 'wind'; e.t = 0; e.vx = 0; this.emit('wind', e.x, e.y - d.h - 10); }
+          else { e.vy = sm ? -260 : -300; e.vx = ahead(sg) ? sg * (sm ? 200 : 170) / ez : 0; e.cd = sm ? 0.32 : 0.42; } // 깡충 접근
+        }
+        break;
+      case 'split': if (e.g && e.t > 0.12) { e.st = 'wind'; e.t = 0; e.vx = 0; e.dir = sg; this.emit('wind', e.x, e.y - d.h - 8); } break; // 갈라진 뒤 양옆으로 튀었다가 함께 덤빈다
+      case 'wind': e.dir = sg; if (e.t > (sm ? 0.35 : 0.45) * ez) { e.st = 'ram'; e.t = 0; e.n = 0; e.vx = e.dir * (sm ? 330 : 380) / ez; e.vy = -150; this.emit('slash', e.x, e.y - d.h / 2); } break;
+      case 'ram':
+        if (!e.n && Math.abs(dx) < d.w / 2 + PH.HW && p.y > e.y - d.h - 4 && p.y - PH.H < e.y + 2) {
+          const r = this.hitPlayer(e, 1);
+          if (r === 'parry') { e.st = 'stun'; e.t = 0; e.vx = -e.dir * 170; e.vy = -120; return this.bunnyMove(e, d); } // 패링: 1.2초 휘청 → 어떤 공격이든 한 번에 흩어짐
+          if (r !== 'miss') { e.n = 1; e.vx = -e.dir * 120; }
+        }
+        if (e.t > 0.3 && e.g) { e.st = 'rec'; e.t = 0; }
+        break;
+      case 'rec': if (e.t > (sm ? 0.55 : 0.7)) { e.st = 'chase'; e.t = 0; e.cd = 0.2 + this.rand() * 0.4; } break;
+      case 'stun': if (e.t > 1.2) { e.st = 'chase'; e.t = 0; e.cd = 0.3; } break;
+    }
+    this.bunnyMove(e, d);
+  }
+  bunnyMove(e, d) {
+    if (e.g && e.vy >= 0 && e.st !== 'ram') e.vx = approach(e.vx, 0, 1300 * DT);
+    if (e.g && e.vx && !this.groundAt(e.x + Math.sign(e.vx) * (d.w / 2 + 4), e.y)) e.vx = 0; // 낭떠러지 앞에서는 멈춘다
+    if (this.moveX(e, d.w / 2, d.h, e.vx * DT)) e.vx = 0;
+    e.vy = Math.min(800, e.vy + 1700 * DT);
+    const r = this.moveY(e, d.w / 2, d.h, e.vy * DT); e.g = r === 1 ? 1 : 0; if (r) e.vy = 0;
+    if (e.y > this.H * T + 60) { e.st = 'dead'; e.gone = 1; this.s.kills++; }
+  }
+
   // ───────── 함정 / 장치 / 적 ─────────
   stepEnt(e) {
     const s = this.s, p = s.p, dx = p.x - e.x, dy = p.y - e.y;
-    if (e.k === 'bell' || e.k === 'gold' || e.k === 'churu' || e.k === 'heart') {
+    if (e.k === 'bell' || e.k === 'gold' || e.k === 'churu' || e.k === 'heart' || e.k === 'part') {
       if (!e.got && !p.dead && Math.abs(dx) < 30 && p.y > e.y - 24 && p.y - 46 < e.y + 14) {
         if (e.k === 'churu') { if (p.hp >= p.max) return; p.hp = Math.min(p.max, p.hp + 1); }
         if (e.k === 'heart') { p.max++; p.hp = p.max; }
@@ -584,6 +651,7 @@ export class World {
         if (e.t > 1.9) { e.t = 0; s.pr.push({ k: 'dart', x: e.x + e.dir * 40, y: e.y, vx: e.dir * 330, vy: 0, own: 0, t: 0, sx: e.x + e.dir * 57 /* 연필깎이 구멍 */ }); if (Math.abs(dx) < 560) this.emit('dart', e.x + e.dir * 40, e.y, { dir: e.dir }); }
         return;
       case 'exit': return;
+      case 'lamp': if (e.t > 0) { const was = e.t; e.t = Math.max(0, e.t - DT); if (was > LAMP_WARN && e.t <= LAMP_WARN) this.emit('lampwarn', e.x, e.y); if (e.t === 0) this.emit('lampoff', e.x, e.y); } return;
       default: this.stepEnemy(e);
     }
   }
@@ -608,6 +676,7 @@ export class World {
     const dx = p.x - e.x, dy = p.y - e.y, ad = Math.abs(dx), sg = dx >= 0 ? 1 : -1;
     if (ad > 1100 && e.k !== 'boss') return;
     if (e.k === 'bat') return this.stepBat(e, dx, dy, ad, sg);
+    if (e.k === 'bunny' || e.k === 'bun') return this.stepBunny(e, dx, dy, ad, sg);
     if (e.k === 'cobra') {
       e.dir = sg;
       if (ad < 430 && Math.abs(dy) < 150 && !p.dead && this.los(e)) {
@@ -727,7 +796,7 @@ export class World {
       } break;
       case 'pillars': if (!e.c) { e.c = 1; const n = phase === 3 ? 6 : 5; for (let i = 0; i < n; i++) s.pr.push({ k: 'pillar', x: i === 0 ? p.x : ax0 + 40 + this.rand() * (ax1 - ax0 - 80), y: e.y, vx: 0, vy: 0, own: 0, t: -i * 0.14 }); this.emit('rumble', e.x, e.y); } if (e.t > 1.9 * this.ez) { e.st = 'idle'; e.t = 0; } break;
       case 'summon': if (!e.c) { e.c = 1; for (const q of [-90, 90]) s.ents.push({ k: 'bat', x: clamp(e.x + q, ax0, ax1), y: e.y - 150, hx: clamp(e.x + q, ax0 + 60, ax1 - 60), hy: e.y - 170, vx: 0, vy: 0, dir: 1, hp: 1, st: 'patrol', t: 0, cd: 0.8, n: 0, gone: 0, hit: 0 }); this.emit('tele', e.x, e.y - 150); } if (e.t > 1) { e.st = 'idle'; e.t = 0; } break;
-      case 'swind': if (e.t > (e.combo < (phase === 3 ? 3 : phase === 2 ? 2 : 1) ? 0.36 : phase === 3 ? 0.46 : phase === 2 ? 0.56 : 0.68) * this.ez) { e.st = 'strike'; e.t = 0; e.c = 0; this.emit('slash', e.x, e.y - 36); } break;
+      case 'swind': if (e.t > (e.combo < (phase === 3 ? 3 : phase === 2 ? 2 : 1) ? 0.44 : phase === 3 ? 0.46 : phase === 2 ? 0.56 : 0.68) * this.ez) { e.st = 'strike'; e.t = 0; e.c = 0; this.emit('slash', e.x, e.y - 36); } break;
       case 'strike':
         this.moveX(e, 17, 60, e.dir * 330 * DT);
         if (!e.c && dx * e.dir > -20 && dx * e.dir < 84 && Math.abs(dy) < 56) { const r = this.hitPlayer(e, 1); if (r !== 'miss') e.c = 1; if (r === 'parry') { e.combo--; e.pc = (e.pc || 0) + 1; if (e.combo <= 0 || phase < 3) { e.st = 'stun'; e.t = 0; e.n2 = -99; return; } } }
