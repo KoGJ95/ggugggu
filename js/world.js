@@ -286,7 +286,7 @@ export class World {
       this.emit('block', p.x + d * 24, p.y - 26);
       return 'block';
     }
-    p.hp -= dmg; p.inv = 1.1; p.hurt = 0.28; p.vx = -d * 240; p.vy = -240; p.g = 0; p.st = 'n'; p.gT = -1; p.atk = 0;
+    p.hp -= dmg; p.inv = 1.1; p.hurt = 0.28; p.lp = 0; p.vx = -d * 240; p.vy = -240; p.g = 0; p.st = 'n'; p.gT = -1; p.atk = 0;
     this.emit('hurt', p.x, p.y - 20);
     if (p.hp <= 0) this.kill('hit');
     return 'hit';
@@ -296,7 +296,7 @@ export class World {
   stepPlayer(i) {
     const s = this.s, p = s.p, HW = PH.HW, H = PH.H;
     p.t += DT;
-    for (const k of ['coy', 'buf', 'abuf', 'dCd', 'inv', 'hurt', 'land', 'gcd', 'drop', 'skid', 'lock', 'leap']) if (p[k] > 0) p[k] = Math.max(0, p[k] - DT);
+    for (const k of ['coy', 'buf', 'abuf', 'dCd', 'inv', 'hurt', 'land', 'gcd', 'drop', 'skid', 'lock', 'leap', 'lj']) if (p[k] > 0) p[k] = Math.max(0, p[k] - DT);
     if (p.dead || s.win) {
       if (p.dead) p.dead += DT;
       p.vx = approach(p.vx, s.win ? 60 * p.dir : 0, 900 * DT); p.gT = -1; p.atk = 0; p.dT = 0;
@@ -323,7 +323,7 @@ export class World {
       return;
     }
     if (p.st === 'hang') {
-      p.ct += DT; p.vx = p.vy = 0; p.dj = 0; p.adash = 0; p.fy = p.y;
+      p.ct += DT; p.vx = p.vy = 0; p.dj = 0; p.adash = 0; p.lp = 0; p.fy = p.y;
       const tx = Math.floor((p.cx + p.side * 4) / T), ty = Math.round(p.cy / T);
       if (!this.solid(tx, ty)) { p.st = 'n'; p.g = 0; return; }
       if (i.d && p.ct > 0.15) { p.st = 'n'; p.gcd = 0.28; p.vy = 40; return; }
@@ -332,7 +332,7 @@ export class World {
       return;
     }
     if (p.st === 'cling') {
-      p.dj = 0; p.adash = 0; p.fy = p.y; p.vx = 0;
+      p.dj = 0; p.adash = 0; p.lp = 0; p.fy = p.y; p.vx = 0;
       const up = i.u || mx === p.side, dn = i.d;
       if (i.jumpP) { p.buf = 0; p.st = 'n'; p.dir = -p.side; p.vx = -p.side * 310; p.vy = -570; p.lock = 0.14; p.gcd = 0.1; p.jumped = 1; this.emit('jump', p.x, p.y); return; }
       if (mx === -p.side) { p.ct += DT; if (p.ct > 0.18) { p.st = 'n'; p.gcd = 0.2; return; } } else p.ct = 0;
@@ -361,10 +361,14 @@ export class World {
     else p.gT = p.gT >= 0 && p.gT < 0.16 && p.atk === 0 && p.dT <= 0 ? p.gT + DT : -1; // 짧게 눌러도 최소 창 유지
 
     // 대시
-    if (p.dT > 0) { p.dT -= DT; p.vx = p.dir * PH.DASH; if (p.dT <= 0) { p.dT = 0; p.leap = p.g ? 0.2 : 0; p.vx = p.dir * (p.g ? 400 : 430); } }
+    // 도약(lp) 중 공중 대시는 도약을 깎지 않는다: 속도는 도약 속도 유지, 오르는 중엔 포물선 그대로(내려올 때만 멈춰 뜬다)
+    if (p.dT > 0) { p.dT -= DT; p.vx = p.dir * (p.lp ? PH.LEAP : PH.DASH); if (p.dT <= 0) { p.dT = 0; p.leap = p.g ? 0.2 : 0; p.vx = p.dir * (p.g ? 400 : p.lp ? PH.LEAP : 430); } }
+    else if (i.dashP && p.lj > 0 && !p.g && !p.lp && p.hurt <= 0 && (!mx || mx === p.dir)) { // 점프를 대시보다 살짝 먼저 눌러도(터치 동시 누르기) 도약으로 쳐 준다. 공중 대시는 남는다
+      p.lj = 0; p.lp = 1; p.vx = p.dir * PH.LEAP; this.emit('leap', p.x, p.y);
+    }
     else if (i.dashP && p.hurt <= 0 && (p.g ? p.dCd <= 0 : !p.adash)) { // 공중에서도 한 번
       if (mx) p.dir = mx;
-      if (!p.g) { p.adash = 1; p.vy = 0; p.jumped = 0; } p.dT = p.g ? PH.DASHT : PH.ADASHT; p.dCd = PH.DASHCD * (this.opt.quick ? 0.5 : 1); p.atk = 0; p.gT = -1; p.vx = p.dir * PH.DASH; this.emit('dash', p.x, p.y, { dir: p.dir });
+      if (!p.g) { p.adash = 1; if (!p.lp || p.vy >= 0) p.vy = 0; p.jumped = 0; } p.dT = p.g ? PH.DASHT : PH.ADASHT; p.dCd = PH.DASHCD * (this.opt.quick ? 0.5 : 1); p.atk = 0; p.gT = -1; p.vx = p.dir * (p.lp && !p.g ? PH.LEAP : PH.DASH); this.emit('dash', p.x, p.y, { dir: p.dir });
     }
 
     // 공격
@@ -423,14 +427,14 @@ export class World {
       const ground = p.g || p.coy > 0;
       if (ground || (this.level.double && !p.dj)) {
         p.buf = 0;
-        if (ground) { if (p.dT > 0 || p.leap > 0) { if (mx) p.dir = mx; p.vx = p.dir * PH.LEAP; p.leap = 0; p.dT = 0; this.emit('leap', p.x, p.y); } p.vy = -PH.JUMP; this.emit('jump', p.x, p.y); }
+        if (ground) { if (p.dT > 0 || p.leap > 0) { if (mx) p.dir = mx; p.vx = p.dir * PH.LEAP; p.leap = 0; p.dT = 0; p.lp = 1; this.emit('leap', p.x, p.y); } else p.lj = 0.12; p.vy = -PH.JUMP; this.emit('jump', p.x, p.y); }
         else { p.dj = 1; p.vy = -590; this.emit('djump', p.x, p.y); }
         p.g = 0; p.coy = 0; p.plat = -1; p.jumped = 1; p.gT = -1; if (p.atk && p.atk !== 4) p.atk = 0;
       }
     }
     // 중력
     const wasG = p.g;
-    if (!p.g && p.dT > 0) p.vy = 0;
+    if (!p.g && p.dT > 0 && !(p.lp && p.vy < 0)) p.vy = 0;
     else if (!p.g) {
       let gr = PH.GRAV; if (Math.abs(p.vy) < 110 && held) gr *= 0.6; else if (p.vy > 0) gr *= 1.22; if (p.jumped && p.vy < -200 && !held) gr *= 2.4;
       p.vy = Math.min(PH.MAXFALL, p.vy + gr * DT);
@@ -444,7 +448,7 @@ export class World {
         p.land = 0.16; p.skid = 0; this.emit('land', p.x, p.y, { v: fallV });
         if (fell > 9.2) { p.hp -= 1; p.land = 0.5; p.lock = 0.4; p.vx = 0; p.inv = 0.8; this.emit('hurt', p.x, p.y); if (p.hp <= 0) this.kill('hit'); }
       }
-      p.g = p.dead ? 0 : 1; p.vy = 0; p.coy = 0; p.dj = 0; p.adash = 0; p.jumped = 0; p.airAtk = 0; p.fy = p.y;
+      p.g = p.dead ? 0 : 1; p.vy = 0; p.coy = 0; p.dj = 0; p.adash = 0; p.jumped = 0; p.airAtk = 0; p.fy = p.y; p.lp = 0; p.lj = 0;
     } else {
       if (wasG && p.g) { p.coy = 0.1; p.fy = p.y; }
       if (wasG) p.g = 0;
