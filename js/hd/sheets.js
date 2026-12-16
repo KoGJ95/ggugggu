@@ -30,23 +30,31 @@ export const frame = (n) => REG.frames.get(n);
 let V = {}, has = new Set(), busy = null, last = -1e9;
 const memo = new Map();
 const vu = (u) => BASE + u + (V[u] ? '?v=' + V[u] : '');
-const getJ = (u) => fetch(vu(u), { cache: 'no-cache' }).then((r) => (r.ok ? r.json() : null)).catch(() => null);
-const getI = (u) => { const k = vu(u); if (!memo.has(k)) memo.set(k, new Promise((ok) => { const i = new Image(); i.onload = () => ok(i); i.onerror = () => ok(null); i.src = k; })); return memo.get(k); };
+// index.html 의 첫 화면 예약(window.__kkPre: 주소 → Promise)이 있으면 처음 한 번은 그것을 쓴다 → 같은 파일을 두 번 받지 않는다
+const pre = (k) => { const P = globalThis.__kkPre, v = P && P[k]; if (v) delete P[k]; return v; };
+const getJ = (u) => pre(vu(u)) || fetch(vu(u), { cache: 'no-cache' }).then((r) => (r.ok ? r.json() : null)).catch(() => null);
+const getI = (u) => { const k = vu(u); if (!memo.has(k)) memo.set(k, (pre(k) || new Promise((ok) => { const i = new Image(); i.onload = () => ok(i); i.onerror = () => ok(null); i.src = k; }))); return memo.get(k); };
 // 같은 버전의 JSON 은 다시 받지 않는다
 const jmemo = new Map(), getJm = (u) => { const k = vu(u); if (!jmemo.has(k)) jmemo.set(k, getJ(u)); return jmemo.get(k); };
 const first = async (...us) => { for (const u of us) if (u && has.has(u)) { const i = await getI(u); if (i) return i; } return null; };
 
+// 첫 화면에 꼭 필요한 타이틀 그림(배경 title_hero, 정면 앉은 꾸꾸)을 처음 불러오기가 끝내면(성공·실패 모두) 풀린다
+let coreDone; export const coreReady = new Promise((ok) => { coreDone = ok; });
 // 처음 한 번, 그리고 이야기·챕터를 시작할 때 (최대 30초에 한 번) 새 납품을 확인한다
 export function refresh(force) {
   const now = performance.now(); if (busy || (!force && now - last < 30000)) return busy; last = now;
-  return (busy = load().catch(() => {}).finally(() => { busy = null; }));
+  return (busy = load().catch(() => {}).finally(() => { busy = null; coreDone(); }));
 }
 async function load() {
   const idx = await getJ('index.json'); if (!idx) return; has = new Set(idx.files || []); V = idx.v || {}; const jobs = [];
+  // 첫 화면 그림부터 받고 나머지(장 배경·적·보스 시트 등)는 그다음에 받는다 → 느린 망에서도 타이틀이 먼저 준비된다
+  if (has.has('backgrounds/manifest.json')) jobs.push(getJm('backgrounds/manifest.json').then(async (m) => { const h = m?.titleHero; if (h?.ready) { const img = await first(h.webp, h.jpg); if (img) HD.hero = img; } else delete HD.hero; })); // 타이틀 배경
+  // 타이틀 정면 앉기 (sprites/kkukku_title.json) → 'kkukku_title' 시트
+  if (has.has('sprites/kkukku_title.json') && HD.titleV !== vu('sprites/kkukku_title.json')) jobs.push(getJm('sprites/kkukku_title.json').then(async (j) => { const img = j && (await first('sprites/' + j.image)); if (img) { addSheet('kkukku_title', img, j); HD.catTitle = true; HD.titleV = vu('sprites/kkukku_title.json'); } }));
+  await Promise.allSettled(jobs); jobs.length = 0; coreDone();
   if (has.has('cutscenes/manifest.json')) jobs.push(getJm('cutscenes/manifest.json').then((m) => Promise.all(Object.entries(m?.scenes || {}).map(async ([id, s]) => {
     if (!s.ready) { delete HD.cuts[id]; return; } const img = await first(s.webp, s.jpg); if (img) HD.cuts[id] = { img, kb: s.kenBurns || { scaleFrom: 1, scaleTo: 1.04, dx: 0, dy: -8 } };
   }))));
-  if (has.has('backgrounds/manifest.json')) jobs.push(getJm('backgrounds/manifest.json').then(async (m) => { const h = m?.titleHero; if (h?.ready) { const img = await first(h.webp, h.jpg); if (img) HD.hero = img; } else delete HD.hero; })); // 타이틀 배경
   if (has.has('backgrounds/manifest.json')) jobs.push(getJm('backgrounds/manifest.json').then((m) => Promise.all(Object.entries(m?.chapters || {}).map(async ([k, c]) => {
     const th = k.split('_')[1]; if (!c.ready || !th) return; const L = await Promise.all((c.layers || []).map(async (l) => ({ img: await first(l.file, l.file?.replace(/\.webp$/, '.png')), f: l.parallax ?? 0.2 })));
     if (L.length && L.every((l) => l.img)) { L.seamless = c.seamlessX !== false; HD.bg[th] = L; }
@@ -63,8 +71,6 @@ async function load() {
   if (has.has('sprites/kkukku_climb.json') && HD.climbV !== vu('sprites/kkukku_climb.json')) jobs.push(getJm('sprites/kkukku_climb.json').then(async (j) => { const img = j && (await first('sprites/' + j.image)); if (img) { addSheet('kkukku_climb', img, j); for (const n in j.frames || {}) frame('kkukku_climb/' + n).wall = j.wallAnchorX ?? 0.77; HD.catClimb = true; HD.climbV = vu('sprites/kkukku_climb.json'); } }));
   // 고양이 점프 전용 8프레임 (sprites/kkukku_jump.json) → 'kkukku_jump' 시트: 웅크림→도약→공중→착지 (없으면 기존 jump 클립)
   if (has.has('sprites/kkukku_jump.json') && HD.jumpV !== vu('sprites/kkukku_jump.json')) jobs.push(getJm('sprites/kkukku_jump.json').then(async (j) => { const img = j && (await first('sprites/' + j.image)); if (img) { addSheet('kkukku_jump', img, j); HD.catJump = true; HD.jumpV = vu('sprites/kkukku_jump.json'); } }));
-  // 타이틀 정면 앉기 (sprites/kkukku_title.json) → 'kkukku_title' 시트
-  if (has.has('sprites/kkukku_title.json') && HD.titleV !== vu('sprites/kkukku_title.json')) jobs.push(getJm('sprites/kkukku_title.json').then(async (j) => { const img = j && (await first('sprites/' + j.image)); if (img) { addSheet('kkukku_title', img, j); HD.catTitle = true; HD.titleV = vu('sprites/kkukku_title.json'); } }));
   await Promise.allSettled(jobs); HD.ver++;
 }
 // 달리기는 이동 거리로 프레임을 넘겨 발이 미끄러지지 않게 한다

@@ -6,7 +6,7 @@ import { OUTFITS, CatRig } from './rig.js';
 import { THEMES, paintSky, paintLayers, LAYER } from './art.js';
 import { initAudio, setVolume, sfx, music, setIntense, duck, suspend, purr } from './audio.js';
 import { clamp, fmtTime, fmtTimeMs, lerp } from './util.js';
-import { HD } from './hd/sheets.js';
+import { HD, coreReady } from './hd/sheets.js';
 import { iconCss } from './hd/draw.js';
 
 const $ = (s) => document.querySelector(s), $$ = (s) => [...document.querySelectorAll(s)];
@@ -315,4 +315,8 @@ setVolume({ music: save.set.music, sfx: save.set.sfx }); view.outfit = OUTFITS.f
 if (!STATIC) fetch('api/info').then((r) => r.json()).then((j) => { lanUrl = j.url; lanText(); }).catch(() => {});
 if (new URLSearchParams(location.search).has('qa')) window.__kk = { get w() { return w; }, get mode() { return mode; }, get save() { return save; }, get lives() { return lives; }, get rw() { return rw; }, view, start: (i, run) => { isRun = !!run; if (run) save.run = { ch: i + 1, time: 0, limit: LIMIT }; startChapter(i); }, story: (k) => story({ INTRO, MIRROR, OUTRO }[k], toTitle), ending, toTitle, set chTime(v) { chTime = v; }, setRunTime: (v) => { save.run.time = v; }, setLives: (n) => { lives = n; } };
 requestAnimationFrame((t) => { last = t; frame(t); });
+// 첫 화면: 타이틀 그림(title_hero·정면 꾸꾸)과 글꼴이 준비될 때까지 index.html 의 로딩 화면(#kkBoot)을 덮어 둔다 → 예전 폴백 타이틀이 잠깐 보였다 바뀌지 않게.
+// 실패해도 coreReady 는 풀리고, 접속 후 4초가 넘으면 그냥 연다(폴백 그림으로라도 멈추지 않게)
+{ const b = $('#kkBoot'), open = () => { if (!b || b.classList.contains('out')) return; b.classList.add('out'); setTimeout(() => b.remove(), 300); };
+  Promise.all([coreReady, document.fonts?.load('1em Jua').catch(() => {})]).then(open); setTimeout(open, Math.max(0, 4000 - performance.now())); }
 window.__kkOk = true; // 진단 화면(index.html)에 '게임이 떴다'고 알린다
