@@ -308,7 +308,8 @@ function events() {
     if (e.t === 'hit') freeze = Math.max(freeze, e.big || e.crit ? 0.085 : 0.05); if (e.t === 'parry') { freeze = 0.12; slow = Math.max(slow, 0.18); } if (e.t === 'hurt') freeze = 0.07; if (e.t === 'kill') { freeze = 0.1; if (e.k === 'boss') { slow = 1.6; music(null); } else if (e.k === 'brute') slow = 0.8; }
     if (e.t === 'bell') bank(); if (e.t === 'hurt' || e.t === 'die') clean = false;
     if (e.t === 'gold') { const a = save.goldIds[ci + 1] || (save.goldIds[ci + 1] = []); if (!a.includes(e.id)) { a.push(e.id); store(); const g = golds(), got = PERKS.find((p) => p.n === g), nx = PERKS.find((p) => p.n > g); if (got) applyPerk(got); toast(got ? L(`간식장 열림! ${got.ko}: ${got.dko}`, `Unlocked! ${got.en}: ${got.den}`) + (got.ph ? L(' (간식장에서 보기)', ' (see Snacks)') : '') : L(`황금 츄르 ${g}개째! ${nx.n - g}개 더 모으면 ‘${nx.ko}’`, `Golden churu x${g}! ${nx.n - g} more for "${nx.en}"`)); } }
-    if (e.t === 'boss') { music('boss'); if (ci === 4 && !thrSeen) { thrSeen = true; throneNow = true; } } if (e.t === 'part' && !save.parts.includes(e.id)) { save.parts.push(e.id); store(); const m = PART_TOAST[e.id] || PART_TOAST.spring; toast(L(m[0], m[1])); } // 장별 조각 id, 이미 가진 조각은 다시 넣지 않는다 if (e.t === 'heart' && !save.hearts.includes(ci + 1)) { save.hearts.push(ci + 1); store(); }
+    if (e.t === 'boss') { music('boss'); if (ci === 4 && !thrSeen) { thrSeen = true; throneNow = true; } } if (e.t === 'part' && !save.parts.includes(e.id)) { save.parts.push(e.id); store(); const m = PART_TOAST[e.id] || PART_TOAST.spring; toast(L(m[0], m[1])); } // 장별 조각 id, 이미 가진 조각은 다시 넣지 않는다
+    if (e.t === 'heart' && !save.hearts.includes(ci + 1)) { save.hearts.push(ci + 1); store(); }
   }
   w.ev.length = 0;
 }
