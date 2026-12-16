@@ -203,7 +203,7 @@ function onDead() {
   const a = $('#dRw'), b = $('#dCp'); a.hidden = !can || w.hist.length < 10; a.textContent = L('시간 되감기', 'Rewind time') + ({ key: ' (R · Space)', pad: ' (RT · A)' }[device] || ''); b.textContent = can ? L('방석에서 다시', 'Back to cushion') : L(`방석에서 다시 (목숨 ${maxLives()}개)`, `Back to cushion (${maxLives()} lives)`); b.classList.toggle('big', a.hidden); b.onclick = () => { if (can) { spend(); respawn(); } else { lives = maxLives(); respawn(); saveRunCp(); } }; const c = $('#dTop'); c.hidden = can; c.textContent = L('이 장 처음부터', 'Restart chapter'); c.onclick = () => startChapter(ci); show('dead');
 }
 // b: 되감기를 시작한 버튼('rewind' 또는 'jump'). 누르고 있는 동안 계속 되감는다
-function deadRewind(b = 'rewind', code) { if (mode !== 'dead' || $('#dRw').hidden) return; const keep = { rewind: tch.rewind }; show(null); stale.delete(code); if (code) { down.add(code); hold[b] = true; } tch.rewind = keep.rewind; mode = 'play'; startRewind(true, b); }
+function deadRewind(b = 'rewind', code) { if (mode !== 'dead' || $('#dRw').hidden) return; const keep = { rewind: tch.rewind }; mode = 'play'; show(null); stale.delete(code); if (code) { down.add(code); hold[b] = true; } tch.rewind = keep.rewind; startRewind(true, b); } // mode 를 먼저 바꿔야 show(null) 이 터치 컨트롤을 다시 보인다
 $('#dRw').onclick = () => deadRewind();
 { // 버튼은 누르자마자 숨겨지므로 손을 떼는 이벤트는 창 전체에서 받는다 (같은 손가락·마우스만). 마우스도 누르는 순간 시작해 누르는 동안 계속 되감는다
   const b = $('#dRw'); let id = null; const off = (e) => { if (id === null || (e && e.pointerId !== id)) return; id = null; tch.rewind = false; };

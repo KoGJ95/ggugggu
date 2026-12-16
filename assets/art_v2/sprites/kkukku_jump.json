@@ -1,0 +1,120 @@
+{
+  "image": "kkukku_jump.png",
+  "scale": 2,
+  "facing": "right",
+  "anchor": [
+    0.5,
+    0.92
+  ],
+  "note": "Chonky B3-volume-matched 8-frame feline jump sheet (head ~46px, torso thickness ~50px matching kkukku.png B3).",
+  "frames": {
+    "crouch_0": {
+      "x": 0,
+      "y": 0,
+      "w": 192,
+      "h": 192
+    },
+    "crouch_1": {
+      "x": 192,
+      "y": 0,
+      "w": 192,
+      "h": 192
+    },
+    "launch_0": {
+      "x": 384,
+      "y": 0,
+      "w": 192,
+      "h": 192
+    },
+    "air_up_0": {
+      "x": 576,
+      "y": 0,
+      "w": 192,
+      "h": 192
+    },
+    "air_peak_0": {
+      "x": 768,
+      "y": 0,
+      "w": 192,
+      "h": 192
+    },
+    "air_fall_0": {
+      "x": 960,
+      "y": 0,
+      "w": 192,
+      "h": 192
+    },
+    "land_0": {
+      "x": 1152,
+      "y": 0,
+      "w": 192,
+      "h": 192
+    },
+    "land_1": {
+      "x": 1344,
+      "y": 0,
+      "w": 192,
+      "h": 192
+    }
+  },
+  "animations": {
+    "crouch": {
+      "frames": [
+        "crouch_0",
+        "crouch_1"
+      ],
+      "fps": 14,
+      "loop": false
+    },
+    "launch": {
+      "frames": [
+        "launch_0"
+      ],
+      "fps": 12,
+      "loop": false
+    },
+    "air_up": {
+      "frames": [
+        "air_up_0"
+      ],
+      "fps": 10,
+      "loop": false
+    },
+    "air_peak": {
+      "frames": [
+        "air_peak_0"
+      ],
+      "fps": 8,
+      "loop": false
+    },
+    "air_fall": {
+      "frames": [
+        "air_fall_0"
+      ],
+      "fps": 10,
+      "loop": false
+    },
+    "land": {
+      "frames": [
+        "land_0",
+        "land_1"
+      ],
+      "fps": 14,
+      "loop": false
+    },
+    "jump_full": {
+      "frames": [
+        "crouch_0",
+        "crouch_1",
+        "launch_0",
+        "air_up_0",
+        "air_peak_0",
+        "air_fall_0",
+        "land_0",
+        "land_1"
+      ],
+      "fps": 12,
+      "loop": false
+    }
+  }
+}

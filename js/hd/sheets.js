@@ -10,7 +10,7 @@ export const HD = { cuts: {}, bg: {}, tiles: {}, ui: null, cat: null, enemies: n
 export function addSheet(prefix, img, json) {
   const F = json.frames || {}, A = json.animations || {}, [ax, ay] = json.anchor || [0.5, 0.92], sc = json.scale || 2, p = prefix + '/';
   for (const M of [REG.frames, REG.anims]) for (const k of [...M.keys()]) if (k.startsWith(p)) M.delete(k);
-  for (const n in F) { const f = F[n]; REG.frames.set(p + n, { img, x: f.x, y: f.y, w: f.w, h: f.h, px: f.w * (f.anchor?.[0] ?? ax), py: f.h * (f.anchor?.[1] ?? ay), sc, anchors: {} }); }
+  for (const n in F) { const f = F[n]; REG.frames.set(p + n, { img, x: f.x, y: f.y, w: f.w, h: f.h, px: f.w * (f.anchor?.[0] ?? ax), py: f.h * (f.anchor?.[1] ?? ay), sc, sheet: prefix, anchors: {} }); }
   for (const n in A) {
     const a = A[n], fr = (a.frames || []).map((k) => REG.frames.get(p + k)).filter(Boolean);
     if (fr.length) REG.anims.set(p + n, { name: n, frames: fr, fps: a.fps || 8, loop: a.loop !== false, events: a.events || {}, by: a.by, stride: a.stride, next: a.next });
@@ -59,6 +59,10 @@ async function load() {
   for (const f of has) if (/^sprites\/enemies_[a-z0-9]+\.json$/.test(f)) { const k = vu(f); if (HD.enemyV?.[f] === k) continue; jobs.push(getJm(f).then(async (j) => { const img = j && (await first('sprites/' + j.image)); if (img) { addEnemySheet(img, j); (HD.enemyV ||= {})[f] = k; } })); }
   // 보스: sprites/boss_*.json (일반 애니메이션 스키마) → 'boss' 시트
   for (const f of has) if (/^sprites\/boss_[a-z0-9]+\.json$/.test(f)) { const k = vu(f); if (HD.enemyV?.[f] === k) continue; jobs.push(getJm(f).then(async (j) => { const img = j && (await first('sprites/' + j.image)); if (img) { addSheet('boss', img, j); HD.enemies.add('boss'); (HD.enemyV ||= {})[f] = k; } })); }
+  // 스크래처 벽 오르기 6프레임 (sprites/kkukku_climb.json) → 'kkukku_climb' 시트: hang·climb 루프·mantle (없으면 기존 cling 클립). 프레임에 벽 기준선(wallAnchorX) 표시
+  if (has.has('sprites/kkukku_climb.json') && HD.climbV !== vu('sprites/kkukku_climb.json')) jobs.push(getJm('sprites/kkukku_climb.json').then(async (j) => { const img = j && (await first('sprites/' + j.image)); if (img) { addSheet('kkukku_climb', img, j); for (const n in j.frames || {}) frame('kkukku_climb/' + n).wall = j.wallAnchorX ?? 0.77; HD.catClimb = true; HD.climbV = vu('sprites/kkukku_climb.json'); } }));
+  // 고양이 점프 전용 8프레임 (sprites/kkukku_jump.json) → 'kkukku_jump' 시트: 웅크림→도약→공중→착지 (없으면 기존 jump 클립)
+  if (has.has('sprites/kkukku_jump.json') && HD.jumpV !== vu('sprites/kkukku_jump.json')) jobs.push(getJm('sprites/kkukku_jump.json').then(async (j) => { const img = j && (await first('sprites/' + j.image)); if (img) { addSheet('kkukku_jump', img, j); HD.catJump = true; HD.jumpV = vu('sprites/kkukku_jump.json'); } }));
   // 타이틀 정면 앉기 (sprites/kkukku_title.json) → 'kkukku_title' 시트
   if (has.has('sprites/kkukku_title.json') && HD.titleV !== vu('sprites/kkukku_title.json')) jobs.push(getJm('sprites/kkukku_title.json').then(async (j) => { const img = j && (await first('sprites/' + j.image)); if (img) { addSheet('kkukku_title', img, j); HD.catTitle = true; HD.titleV = vu('sprites/kkukku_title.json'); } }));
   await Promise.allSettled(jobs); HD.ver++;

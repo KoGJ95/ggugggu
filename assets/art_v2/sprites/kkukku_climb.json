@@ -1,0 +1,77 @@
+{
+  "image": "kkukku_climb.png",
+  "scale": 2,
+  "facing": "right",
+  "wallSide": "right",
+  "wallAnchorX": 0.78,
+  "anchor": [
+    0.5,
+    0.92
+  ],
+  "note": "Chonky B3-volume-matched 6-frame vertical scratcher climb sheet (wallAnchorX=0.78 on right).",
+  "frames": {
+    "hang_0": {
+      "x": 0,
+      "y": 0,
+      "w": 192,
+      "h": 192
+    },
+    "climb_0": {
+      "x": 192,
+      "y": 0,
+      "w": 192,
+      "h": 192
+    },
+    "climb_1": {
+      "x": 384,
+      "y": 0,
+      "w": 192,
+      "h": 192
+    },
+    "climb_2": {
+      "x": 576,
+      "y": 0,
+      "w": 192,
+      "h": 192
+    },
+    "mantle_0": {
+      "x": 768,
+      "y": 0,
+      "w": 192,
+      "h": 192
+    },
+    "mantle_1": {
+      "x": 960,
+      "y": 0,
+      "w": 192,
+      "h": 192
+    }
+  },
+  "animations": {
+    "hang": {
+      "frames": [
+        "hang_0"
+      ],
+      "fps": 4,
+      "loop": true
+    },
+    "climb": {
+      "frames": [
+        "climb_0",
+        "climb_1",
+        "climb_2",
+        "climb_1"
+      ],
+      "fps": 8,
+      "loop": true
+    },
+    "mantle": {
+      "frames": [
+        "mantle_0",
+        "mantle_1"
+      ],
+      "fps": 10,
+      "loop": false
+    }
+  }
+}
