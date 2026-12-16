@@ -177,6 +177,62 @@
         "dx": 10,
         "dy": -6
       }
+    },
+    "memory": {
+      "ready": true,
+      "webp": "cutscenes/memory.webp",
+      "jpg": "cutscenes/memory.jpg",
+      "usage": [
+        "CH9_END"
+      ],
+      "kenBurns": {
+        "scaleFrom": 1.0,
+        "scaleTo": 1.05,
+        "dx": 0,
+        "dy": -6
+      }
+    },
+    "duel": {
+      "ready": true,
+      "webp": "cutscenes/duel.webp",
+      "jpg": "cutscenes/duel.jpg",
+      "usage": [
+        "CH10_BOSS_PRE"
+      ],
+      "kenBurns": {
+        "scaleFrom": 1.0,
+        "scaleTo": 1.06,
+        "dx": 8,
+        "dy": -4
+      }
+    },
+    "ring": {
+      "ready": true,
+      "webp": "cutscenes/ring.webp",
+      "jpg": "cutscenes/ring.jpg",
+      "usage": [
+        "CH10_BOSS_POST"
+      ],
+      "kenBurns": {
+        "scaleFrom": 1.0,
+        "scaleTo": 1.05,
+        "dx": -6,
+        "dy": -6
+      }
+    },
+    "morning": {
+      "ready": true,
+      "webp": "cutscenes/morning.webp",
+      "jpg": "cutscenes/morning.jpg",
+      "usage": [
+        "ENDING_EPILOGUE"
+      ],
+      "kenBurns": {
+        "scaleFrom": 1.0,
+        "scaleTo": 1.04,
+        "dx": 6,
+        "dy": 0
+      }
     }
   }
 }

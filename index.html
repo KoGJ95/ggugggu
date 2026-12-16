@@ -28,7 +28,7 @@
     const i = d[c].indexOf(e); return res({ place: i < 0 ? null : i + 1 });
   };
 })();</script>
-<script id="kk-dev">window.__kkDevInfo = {"ref": "main", "sha": "353816e", "where": "test page"};
+<script id="kk-dev">window.__kkDevInfo = {"ref": "main", "sha": "a658bb6", "where": "test page"};
 /* 개발계 표시: 화면 오른쪽 아래 구석에 작은 "DEV" 글자.
  * 게임 코드가 아니라 테스트 배포(deploy-test.sh)나 개발 서버(server.py --dev)가 index.html 에 주입한다.
  * 실 배포(deploy-pages.sh)와 폰 서버(8080, serve-update.sh)에는 주입되지 않는다.
@@ -189,6 +189,7 @@ html,body{background:#fbe9d3}
 <section id="pause" class="scr panel dim" hidden><h2 data-ko="잠깐 쉬는 중" data-en="Paused"></h2><button id="pGo" class="big" data-ko="계속하기" data-en="Resume"></button><button id="pCp" data-ko="방석부터 다시 (목숨 −1)" data-en="Restart from cushion (−1 life)"></button><button id="pSet" data-go="settings" data-ko="설정" data-en="Settings"></button><button data-go="howto" data-ko="조작법" data-en="Controls"></button><button id="pOut" data-ko="타이틀로" data-en="Quit to title"></button></section>
 <section id="dead" class="scr" hidden><h2></h2><p></p><div class="row"><button id="dRw" class="big gold"></button><button id="dCp"></button><button id="dTop" hidden></button></div></section>
 <section id="clear" class="scr panel" hidden><small></small><h2></h2><div id="rank"></div><dl></dl><form id="nameForm"><input id="name" maxlength="12" autocomplete="off" enterkeyhint="done"><button data-ko="순위표에 올리기" data-en="Submit"></button></form><p id="place" class="sub"></p><div class="row"><button id="cNext" class="big" data-ko="다음 이야기" data-en="Continue"></button><button id="cRe" data-ko="다시 도전" data-en="Retry"></button></div></section>
+<section id="credits" class="scr" hidden><div id="crView"><div id="crRoll"></div></div><button id="crSkip" data-ko="건너뛰기" data-en="Skip"></button></section>
 <section id="ending" class="scr" hidden><div class="pols"><figure><img src="assets/kkukku3.jpg" alt="바닥에 누운 꾸꾸" loading="lazy"><figcaption data-ko="모험을 마친 꾸꾸" data-en="After the adventure"></figcaption></figure><figure><img src="assets/kkukku1.jpg" alt="이불 위의 꾸꾸 옆모습" loading="lazy"><figcaption data-ko="이불의 주인" data-en="Ruler of the blanket"></figcaption></figure><figure><img src="assets/kkukku2.jpg" alt="앉아서 바라보는 꾸꾸" loading="lazy"><figcaption data-ko="츄르는?" data-en="Where's my churu?"></figcaption></figure><figure id="secret" hidden><img src="assets/kkukku4.jpg" alt="배를 내밀고 앉은 꾸꾸"><figcaption data-ko="비밀: 배부른 꾸꾸" data-en="Secret: full tummy"></figcaption></figure></div><h2 data-ko="고마워, 꾸꾸" data-en="Thank you, GGUGGGU"></h2><p id="endStat"></p><button id="eOut" class="big" data-ko="처음으로" data-en="Back to title"></button></section>
 <section id="timeup" class="scr panel dim" hidden><h2 data-ko="따르릉! 알람이 울린다…" data-en="Riiing! The alarm…"></h2><p data-ko="꿈에서 깰 시간이지만, 아직 집사를 못 구했다!" data-en="Time to wake up, but the butler still needs you!"></p><button id="tMore" class="big" data-ko="앞발로 알람 끄기 (+15분)" data-en="Paw the snooze button (+15 min)"></button><button id="tOut" data-ko="타이틀로" data-en="Quit to title"></button></section>
 <div id="photo" hidden><figure><img alt=""><figcaption></figcaption></figure></div>

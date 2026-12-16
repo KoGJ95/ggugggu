@@ -17,6 +17,8 @@ const ENEMY = {
   bunny: { w: 30, h: 30, hp: 3 }, // 먼지토끼: 냥펀치에 둘로 갈라진다 (대시·내려찍기·패링 뒤에는 한 번에 흩어짐)
   bun: { w: 20, h: 20, hp: 1 }, // 갈라진 작은 먼지토끼
   crab: { w: 40, h: 40, hp: 4, spd: 55 }, // 7장 주전자 소라게: 옆·뒤는 단단(깡!), 뚜껑 위 내려찍기나 김을 패링해 뚜껑이 열렸을 때만 맞는다
+  tin: { w: 30, h: 50, hp: 6, spd: 70, reach: 72 }, // 9장 태엽병정: 박자에 맞춰 두 번 친다. 정면은 늘 막고, 두 번 다 패링하면 2초 휘청(2배), 등 뒤 태엽은 보통 피해
+  owl: { w: 52, h: 46, hp: 51 }, // 10장 최종 보스 뜬눈백작: 떠 있을 때는 냥펀치가 닿지 않는다. 체력은 단계마다 OWL.PH (출발값 16 → 초보 승률에 맞춰 17)
   crow: { w: 34, h: 26, hp: 8, hpEz: 4, stunCap: 4 }, // 8장 집게까마귀: 높이 맴돌다 예고 뒤 급강하. 패링하면 땅에 떨어져 휘청(2배 피해). 보통 체력 8·한 번 휘청일 때 최대 4피해, 이야기 모드 체력 4
 };
 // 7장 김 기둥: 주기 P초 = ON초 솟음 + 쉼, 솟기 WARN초 전 보글보글 예고. 상태는 s.t+위상으로만 계산(되감기·방석 저장과 같게)
@@ -26,10 +28,21 @@ export const WIND = { P: 3.0, V: 110, V_EZ: 70, WARN: 0.7, WARN_EZ: 1.2 };
 // 급강하(집게까마귀, 9·10장 최종 보스도 같은 예고 모양·소리를 쓴다): 예고 WARN초 → V px/s. 두 마리 급강하 시작은 GAP초 이상 벌린다
 export const DIVE = { WARN: 0.55, WARN_EZ: 0.8, LOCK: 0.2, V: 620, GAP: 0.8, STUN: 1.6, STUCK: 0.8 };
 export const CRAB = { WIND: 0.6, WIND_EZ: 0.9, JET: 130, PUFFW: 0.35, PUFFW_EZ: 0.6, PUFF: 70, OPEN: 1.6, OPEN_EZ: 2.2 };
-export const PART_ID = { 6: 'spring', 7: 'hammer', 8: 'bell' }; // 알람 조각(W): 장마다 다른 조각
+export const PART_ID = { 6: 'spring', 7: 'hammer', 8: 'bell', 9: 'hand' };
+// 9장 째깍 발판: 1박 BEAT초(곡 clock 120BPM), N박마다 A/I 무리가 번갈아 단단(이야기 모드 N_EZ박). 바뀌기 WARN초 전 깜빡임+"째", 바뀌는 박에 큰 "깍", 바뀌는 순간 OVER초는 둘 다 단단. 상태는 s.t 로만
+// 박 길이·전환 주기는 이 상수만 바꾸면 된다 (태엽병정 박자도 여기서)
+export const TICK = { BEAT: 0.5, N: 3, N_EZ: 5, WARN: 0.5, OVER: 0.15 };
+// 태엽병정: 예고 WIND초 이상 뒤 박자에 맞춰 한 번, B2박 뒤 한 번. 둘 다 패링하면 STUN초 휘청, 등 뒤에서 맞으면 TURN초 뒤 돌아선다, 여럿이면 공격 시작 GAP초 이상 간격
+export const TIN = { B2: 2, WIND: 0.6, WIN: 0.12, STUN: 2.0, STUN_EZ: 1.5, TURN: 0.5, GAP: 1.5, REC: 0.7 };
+// 뜬눈백작: 급강하 WARN초(마무리 FWARN) 예고 → V px/s, 패링 STUN초 휘청(2배, 한 번 최대 CAP), 피하면 STUCK초 부리 박힘(최대 SCAP). 깃털 3발(예고 FEW초, FV px/s, 되받으면 2피해)
+// 시곗바늘: 예고 HWARN초 뒤 HV px/s 로 바닥을 쓸고 HGAP초 뒤 반대쪽에서 한 번 더. 단계 전환 TRANS초(서로 피해 없음)
+export const OWL = { WARN: 0.6, WARN2: 0.5, GAP2: 0.5, FWARN: 1.0, LOCK: 0.2, V: 620, STUN: 1.8, CAP: 8, STUCK: 0.8, STUCK2: 0.5, SCAP: 4, FEW: 0.5, FV: 300, FGAP: 0.38, HWARN: 0.8, HV: 360, HV_EZ: 270, HGAP: 1.0, TRANS: 1.2, REST: 1.1, FREST: 2.0, UP: 4.5, EZR: 90, EZD: 1.5, PH: 17 }; // 알람 조각(W): 장마다 다른 조각
 export const LAMP_T = 5, LAMP_EZ = 8, LAMP_R = 6, LAMP_WARN = 1.2; // 방울등: 켜지는 시간(이야기 모드), 숨은 발판을 켜는 반지름(칸), 깜빡임 시작
 export const isEnemy = (e) => e.k in ENEMY;
-const CH2EN = { R: 'rat', Q: 'rat', L: 'spear', V: 'bat', O: 'cobra', M: 'brute', Z: 'boss', D: 'bunny', N: 'crab', Y: 'crow' };
+export const isBoss = (e) => e.k === 'boss' || e.k === 'owl'; // 보스 공통 (승리·보스바·음악·되받은 구슬·안전 판정)
+export const bossMax = (e) => (e.k === 'owl' ? OWL.PH * 3 : ENEMY[e.k].hp);
+export const owlPhase = (e) => (e.hp > OWL.PH * 2 ? 1 : e.hp > OWL.PH ? 2 : e.hp > 1 ? 3 : 4); // 4 = 마무리 (단계마다 체력 OWL.PH)
+const CH2EN = { R: 'rat', Q: 'rat', L: 'spear', V: 'bat', O: 'cobra', M: 'brute', Z: 'boss', D: 'bunny', N: 'crab', Y: 'crow', F: 'tin', o: 'owl' };
 const NOIN = {};
 const SLAB = 24, SNAP = 8; // 발판 두께(아래에서 머리 박는 면), 발판에 올라설 때 발끝 허용 오차
 
@@ -55,6 +68,7 @@ export class World {
     this.steam = meta.steam || []; // 김 기둥 { x: 분출구 가운데, y: 바닥 윗면, h: 높이(칸), ph: 위상(초) }
     this.windZ = meta.wind || []; // 바람 부는 구역 [x0, x1] (px)
     this.torches = [];
+    this.tk = new Map(); this.tkList = []; // 째깍 발판: 타일 번호 → 무리(0 A, 1 I, 보스방 안이면 +2: 2단계에만)
     const ents = [];
     const at = (x, y) => (y < 0 || y >= H || x < 0 || x >= W ? '.' : map[y][x]);
     let sx = 100, sy = 100;
@@ -81,6 +95,8 @@ export class World {
       else if (c === 'E') { ents.push({ k: 'exit', x: cx, y: by }); this.exit = { x: cx, y: by }; }
       else if (c === 'T') this.torches.push({ x: cx, y: by - T / 2 });
       else if (c === 'B') ents.push({ k: 'lamp', x: cx, y: by - T / 2, t: 0, hit: -1 }); // 방울등 (남은 시간 t 는 되감기·방석 저장에 들어가도록 s.ents 에)
+      else if (c === 'A' || c === 'I') { const ar = meta.arena && cx > meta.arena[0] && cx < meta.arena[1] ? 2 : 0; this.tk.set(y * W + x, (c === 'I' ? 1 : 0) + ar); this.tkList.push([x, y, (c === 'I' ? 1 : 0) + ar]); }
+      else if (c === 'J') ents.push({ k: 'dbell', x: cx, y: by - T / 2 - 6, on: 0, hit: -1 }); // 새벽종: 치면 영구 점등 + 그 구역 문 열림
       else if (c === 'H') hidT.push([x, y]); // 숨은 발판: 근처 방울등이 켜진 동안만 통과발판처럼 단단
       else if (c === 'W') ents.push({ k: 'part', id: PART_ID[this.level.id] || 'spring', x: cx, y: by - 22, got: 0 }); // 알람 조각 (6 태엽, 7 망치, 8 종)
       else if (c === '@') { sx = cx; sy = by; }
@@ -94,10 +110,11 @@ export class World {
         }
       } else if (c in CH2EN && !this.opt.noEnemies) {
         const k = CH2EN[c], d = ENEMY[k];
-        const fly = k === 'crow' ? by - T * 4.5 : k === 'bat' ? by - 20 : by; // 집게까마귀는 땅에서 4.5칸 위에서 맴돈다
-        ents.push({ k, x: cx, y: fly, hx: cx, hy: k === 'crow' ? fly : by - 20, vx: 0, vy: 0, dir: -1, hp: this.opt.easy && d.hpEz ? d.hpEz : d.hp, st: k === 'boss' ? 'sleep' : 'patrol', t: 0, cd: 0.6, n: 0, gone: 0, hit: 0, ...(c === 'Q' ? { gk: 1 } : {}) }); // Q: 문지기형 칼쥐
+        const fly = k === 'crow' || k === 'owl' ? by - T * (k === 'owl' ? OWL.UP : 4.5) : k === 'bat' ? by - 20 : by; // 집게까마귀·뜬눈백작은 땅에서 4.5칸 위에서 맴돈다
+        ents.push({ k, x: cx, y: fly, hx: cx, hy: k === 'crow' || k === 'owl' ? fly : by - 20, vx: 0, vy: 0, dir: -1, hp: k === 'owl' ? OWL.PH * 3 : this.opt.easy && d.hpEz ? d.hpEz : d.hp, st: isBoss({ k }) ? 'sleep' : 'patrol', t: 0, cd: 0.6, n: 0, gone: 0, hit: 0, ...(c === 'Q' ? { gk: 1 } : {}), ...(k === 'owl' ? { gy: by } : {}) }); // Q: 문지기형 칼쥐, 뜬눈백작 gy: 바닥
       }
     }
+    for (const b of ents) if (b.k === 'dbell') b.gates = ents.filter((g) => g.k === 'gate' && (this.gatesMeta[g.id] || {}).bell && (meta.segs || []).some(([a, z]) => b.x >= a && b.x < z && g.x >= a && g.x < z)).map((g) => g.id); // 같은 구역의 새벽종 문
     for (const g of ents) if (g.k === 'gate' && g.arena && (this.gatesMeta[g.id] || {}).keeper) for (const e of ents) if (e.k === 'rat' && e.x >= g.arena[0] && e.x <= g.arena[1]) e.gk = 1;
     this.hid = new Map(); this.hidList = hidT; // 타일 번호 → 그 발판을 켜는 방울등(ents 번호) 목록
     for (const [x, y] of hidT) { const ls = []; ents.forEach((e, i) => { if (e.k === 'lamp' && Math.hypot(e.x - (x + 0.5) * T, e.y - (y + 0.5) * T) <= LAMP_R * T + 1) ls.push(i); }); this.hid.set(y * W + x, ls); }
@@ -128,8 +145,17 @@ export class World {
     if (ty >= this.H) return 0;
     const i = ty * this.W + tx, v = this.g[i];
     if (v === 0 && this.hid.size && this.hidOn(i)) return 2;
+    if (v === 0 && this.tk.size) { const g = this.tk.get(i); if (g !== undefined && this.tickOn(g)) return 2; }
     return v;
   }
+  tickP() { return TICK.BEAT * (this.opt.easy ? TICK.N_EZ : TICK.N); }
+  // 째깍 발판 무리 g 가 지금 단단한가 (보스방 무리 2·3 은 뜬눈백작 2단계에만)
+  tickOn(g, t = this.s.t) {
+    if (g >= 2) { if (!this.s.btk) return false; g -= 2; }
+    const P = this.tickP(), k = Math.floor(t / P), u = t - k * P, cur = k % 2;
+    return g === cur || (u < TICK.OVER && g === 1 - cur);
+  }
+  tickWarn(t = this.s.t) { const P = this.tickP(); return P - (t - Math.floor(t / P) * P) < TICK.WARN; } // 곧 바뀜 (깜빡임)
   hidOn(i) { const ls = this.hid.get(i); if (!ls) return false; for (const k of ls) if (this.s.ents[k].t > 0) return true; return false; }
   solid(tx, ty) {
     const v = this.tile(tx, ty);
@@ -261,8 +287,10 @@ export class World {
     if (this.exit && !s.win && !p.dead && Math.abs(p.x - this.exit.x) < 22 && Math.abs(p.y - this.exit.y) < 8) { s.win = 1; this.emit('win', p.x, p.y); }
     if (s.win) s.winT += DT;
     if (this.steam.length) for (const v of this.steam) if (Math.abs(v.x - p.x) < 640 && Math.abs(v.y - p.y) < 520) { const a = this.steamState(v), b = this.steamState(v, s.t - DT); if (a.warn && !b.warn) this.emit('bubble', v.x, v.y); if (a.on && !b.on) this.emit('steam', v.x, v.y); } // 김 예고(보글보글)·솟음 소리
+    if (this.tkList.length && this.tkNear(p)) { const P = this.tickP(), a = Math.floor(s.t / P), b = Math.floor((s.t - DT) / P); if (a !== b) this.emit('tock', p.x, p.y); else if (this.tickWarn() && !this.tickWarn(s.t - DT)) this.emit('tick', p.x, p.y, { warn: 1 }); } // 바뀌기 WARN초 전 "째", 바뀌는 박에 큰 "깍" (곡 박과 위상을 맞추지 않으므로 매 박 째는 내지 않는다)
     if (this.windZ.length && this.windIn(p.x) && this.windWarn() && !this.windWarn(s.t - DT)) this.emit('gust', p.x, p.y, { dir: -this.windDir() }); // 바람 전환 예고 (빨래 펄럭 소리)
   }
+  tkNear(p) { for (const [x, y, g] of this.tkList) if ((g < 2 || this.s.btk) && Math.abs((x + 0.5) * T - p.x) < 640 && Math.abs((y + 0.5) * T - p.y) < 480) return true; return false; }
   record() { // 2프레임마다 호출 → 최대 8초
     if (Math.round(this.s.t * 60) % 2) return;
     this.hist.push(JSON.stringify(this.s)); this.histOk.push(this.safeLevel());
@@ -273,7 +301,7 @@ export class World {
   safeLevel() {
     const s = this.s, p = s.p;
     if (p.dead || s.win || !p.g || p.plat >= 0 || p.hurt > 0 || p.hp <= 0) return 0;
-    const floor = (x) => { const tx = Math.floor(x / T), ty = Math.floor((p.y + 2) / T); if (this.hid.has(ty * this.W + tx)) return false; return this.solid(tx, ty) || this.tile(tx, ty) === 2; }; // 숨은 발판 위는 복귀 자리로 보지 않는다 (등이 꺼지면 떨어짐)
+    const floor = (x) => { const tx = Math.floor(x / T), ty = Math.floor((p.y + 2) / T); if (this.hid.has(ty * this.W + tx) || this.tk.has(ty * this.W + tx)) return false; return this.solid(tx, ty) || this.tile(tx, ty) === 2; }; // 숨은 발판 위는 복귀 자리로 보지 않는다 (등이 꺼지면 떨어짐)
     if (!floor(p.x - 40) || !floor(p.x) || !floor(p.x + 40)) return 0; // 발밑과 양옆 한 칸 가까이 땅이 있어야 (낭떠러지 끝 제외)
     for (const v of this.steam) if (Math.abs(p.x - v.x) < STEAM.HW + 20 && Math.abs(p.y - v.y) < 8) return 0; // 김 분출구 위는 곧 떠오르므로 복귀 자리로 보지 않는다
     let lv = 2;
@@ -285,13 +313,15 @@ export class World {
         case 'chomp': if (dx < 100 && p.y > e.y - 30 && p.y - 34 < e.y2 + 30) return 0; break;
         case 'pend': if (dx < T * 3.3 + 50 && p.y > e.y && p.y - 60 < e.y + T * 3.3 + 30) return 0; break;
         case 'dart': if (Math.abs(e.y - (p.y - 20)) < 44 && (p.x - e.x) * e.dir > 0 && dx < 520) lv = 1; break;
+        case 'owl': if (!e.gone && e.st !== 'sleep' && e.st !== 'clock' && ['dwarn', 'dive', 'dw2', 'fwarn'].includes(e.st)) return 0; // 급강하 예고·급강하 중이면 위험
+          if (!e.gone && e.st !== 'sleep' && e.st !== 'clock') lv = 1; break;
         case 'crow': if (!e.gone && e.st !== 'dead' && dx < 420 && (e.st === 'wind' || e.st === 'dive')) return 0; // 급강하 예고·급강하 중이면 위험
           if (!e.gone && e.st !== 'dead' && dx < 320 && Math.abs(e.y - p.y) < 320) lv = 1; break;
         default:
-          if (isEnemy(e) && !e.gone && e.st !== 'dead' && e.st !== 'sleep') { const r = e.k === 'boss' ? 300 : e.k === 'brute' ? 260 : 210; if (dx < r && Math.abs(e.y - p.y) < (e.k === 'bat' ? 220 : 150)) lv = 1; }
+          if (isEnemy(e) && !e.gone && e.st !== 'dead' && e.st !== 'sleep') { const r = isBoss(e) ? 300 : e.k === 'brute' ? 260 : 210; if (dx < r && Math.abs(e.y - p.y) < (e.k === 'bat' ? 220 : 150)) lv = 1; }
       }
     }
-    for (const q of s.pr) if (Math.abs(q.x - p.x) < 280 && Math.abs(q.y - p.y) < 160) lv = 1;
+    for (const q of s.pr) if (q.k === 'hand') return 0; else if (Math.abs(q.x - p.x) < 280 && Math.abs(q.y - p.y) < 160) lv = 1; // 시곗바늘이 도는 중이면 위험
     return lv;
   }
   load(json) { this.s = JSON.parse(json); }
@@ -560,12 +590,16 @@ export class World {
       }
     }
     for (const e of s.ents) if (e.k === 'lamp' && e.hit !== p.hitOn && e.x + 16 > x0 && e.x - 16 < x1 && e.y + 18 > y0 && e.y - 18 < y1) { e.hit = p.hitOn; const was = e.t; e.t = this.opt.easy ? LAMP_EZ : LAMP_T; this.emit('lamp', e.x, e.y, { re: was > 0 }); } // 방울등: 치면 켜지고, 다시 치면 처음부터
-    for (const q of s.pr) if (!q.own && (q.k === 'dart' || q.k === 'venom' || q.k === 'orb') && q.x > x0 - 8 && q.x < x1 + 8 && q.y > y0 && q.y < y1) this.reflect(q);
+    for (const e of s.ents) if (e.k === 'dbell' && !e.on && e.x + 20 > x0 && e.x - 20 < x1 && e.y + 22 > y0 && e.y - 22 < y1) { // 새벽종: 영구 점등 + 그 구역 문
+      e.on = 1; s.dawn = (s.dawn || 0) + 1; this.emit('dbell', e.x, e.y, { n: s.dawn });
+      for (const g of s.ents) if (g.k === 'gate' && (e.gates || []).includes(g.id) && g.t < 1e5) { g.t = 1e6; this.emit('gate', g.x, g.y2); }
+    }
+    for (const q of s.pr) if (!q.own && (q.k === 'dart' || q.k === 'venom' || q.k === 'orb' || q.k === 'feather') && q.x > x0 - 8 && q.x < x1 + 8 && q.y > y0 && q.y < y1) this.reflect(q);
   }
   reflect(q) {
     q.own = 1; q.t = 0;
-    const b = this.s.ents.find((e) => e.k === 'boss' && !e.gone && e.st !== 'dead');
-    if (b && q.k === 'orb') { const a = Math.atan2(b.y - 36 - q.y, b.x - q.x); q.vx = Math.cos(a) * 520; q.vy = Math.sin(a) * 520; }
+    const b = this.s.ents.find((e) => isBoss(e) && !e.gone && e.st !== 'dead');
+    if (b && (q.k === 'orb' || q.k === 'feather')) { const a = Math.atan2(b.y - (b.k === 'owl' ? 23 : 36) - q.y, b.x - q.x); q.vx = Math.cos(a) * 520; q.vy = Math.sin(a) * 520; }
     else { q.vx = -q.vx * 1.4; q.vy = -q.vy * 0.5; }
     this.emit('parry', q.x, q.y);
   }
@@ -573,6 +607,8 @@ export class World {
     const s = this.s, p = s.p, d = ENEMY[e.k], dir = e.x >= p.x ? 1 : -1;
     if (e.st === 'dead' || e.gone || e.st === 'tele' || e.st === 'sleep') return;
     if (e.k === 'bunny' || e.k === 'bun') return this.hitBunny(e, dir, proj, how);
+    if (e.k === 'owl') return this.hitOwl(e, dmg, proj, dir);
+    if (e.k === 'tin') { dmg = this.tinGuard(e, dmg, proj, dir); if (dmg === null) return; }
     if (e.k === 'crab') { dmg = this.crabGuard(e, dmg, proj, dir); if (dmg === null) return; }
     else if (e.k === 'crow') { dmg = this.crowGuard(e, dmg, proj); if (dmg === null) return; }
     if (e.k === 'boss' && !proj && ['swind', 'orbs', 'pillars', 'intro', 'summon'].includes(e.st)) { this.emit('block', e.x - dir * 20, e.y - 40); p.vx = -dir * 260; p.atk = 0; return; } // 찍자르: 베기 예고·마법 중에는 냥펀치를 막는다 → 연타 대신 패링(휘청)·되받아치기로 (v2 중간 보스 조정)
@@ -602,7 +638,7 @@ export class World {
     this.emit('hit', e.x - dir * 8, e.y - d.h * 0.55, { crit, dir, big: dmg > 1 });
     if (e.hp <= 0) {
       e.st = 'dead'; e.t = 0; e.vx = dir * 190; e.vy = -260; s.kills++; this.emit('kill', e.x, e.y - d.h / 2, { k: e.k });
-      if (e.k === 'boss') { s.pr = []; for (const o of s.ents) if (isEnemy(o) && o !== e && !o.gone) { o.st = 'dead'; o.t = 0; } }
+      if (isBoss(e)) { s.pr = []; for (const o of s.ents) if (isEnemy(o) && o !== e && !o.gone) { o.st = 'dead'; o.t = 0; } }
       return;
     }
     if (e.k === 'brute' && !crit) e.dw = (e.dw || 0) + dmg;
@@ -611,6 +647,7 @@ export class World {
     else if (e.k === 'boss' && e.st !== 'stun') { e.n2 = (e.n2 || 0) + 1; if (e.n2 >= 3) { e.n2 = 0; this.bossTele(e); } }
     else if (e.k === 'crab') { if (e.st !== 'open') { e.st = 'hurt'; e.t = 0; e.vx = dir * 60; } }
     else if (e.k === 'crow') { if (e.st !== 'stun' && e.st !== 'stuck') { e.st = 'hurt'; e.t = 0; e.vx = dir * 280; e.cd = Math.max(e.cd, 1.2); } } // 맴돌 때 맞으면 1피해 + 물러남
+    else if (e.k === 'tin' && !crit) { e.vx = dir * 60; if (e.st === 'chase' || e.st === 'patrol') e.bt = Math.max(e.bt || 0, 0.01); } // 등 태엽을 맞으면 TURN초 뒤 돌아선다
   }
 
   // 주전자 소라게: 뚜껑 위 내려찍기(발이 뚜껑보다 위일 때만, atk 4 판정은 좌우로 넓다) = 2피해, 뚜껑이 열렸을 때는 어느 쪽이든 맞는다.
@@ -718,6 +755,165 @@ export class World {
       if (best !== null) e.x = Math.floor(best / T) * T + T / 2;
     }
     this.emit('drop', e.x, e.y - 13);
+  }
+
+  // 태엽병정: 정면 냥펀치·되받은 탄은 늘 막힌다(깡!). 3번 막히면 곧바로 공격 예고(이야기 모드: 태엽이 풀려 STUN_EZ초 휘청). 등 뒤·휘청 중에는 맞는다
+  tinGuard(e, dmg, proj, dir) {
+    const p = this.s.p;
+    if (e.st === 'stun' || e.dir !== -dir) return dmg;
+    this.emit('clang', e.x - dir * 18, e.y - 30);
+    if (proj) return null;
+    p.vx = -dir * 220; p.atk = 0; e.bl = (e.bl || 0) + 1;
+    if (e.bl >= 3 && ['chase', 'patrol', 'rec'].includes(e.st)) {
+      e.bl = 0;
+      if (this.opt.easy) { e.st = 'stun'; e.t = 0; e.sl = TIN.STUN_EZ; e.vx = 0; this.emit('unwind', e.x, e.y - ENEMY.tin.h); }
+      else if (this.s.t - (this.s.tinT ?? -9) >= TIN.GAP) this.tinWind(e); else e.cd = 0;
+    }
+    return null;
+  }
+  tinWind(e) { // 공격 예고: WIND초 이상 뒤 첫 박자에 첫 번째, 다음 박자에 두 번째
+    const s = this.s; e.st = 'wind'; e.t = 0; e.vx = 0; e.pa = 0; e.bl = 0; e.n = 0; e.bt = 0;
+    e.at = Math.ceil((s.t + TIN.WIND * this.ez) / TICK.BEAT - 1e-6) * TICK.BEAT; s.tinT = s.t;
+    this.emit('wind', e.x + e.dir * 14, e.y - 56); this.emit('windup', e.x, e.y - ENEMY.tin.h);
+  }
+  stepTin(e, dx, dy, ad, sg) {
+    const s = this.s, p = s.p, d = ENEMY.tin, see = ad < 380 && Math.abs(dy) < 110 && !p.dead && this.los(e);
+    let tv = 0;
+    switch (e.st) {
+      case 'patrol':
+        tv = e.n ? 0 : e.dir * 30;
+        if (e.t > 1.8 + this.rand() * 2) { e.t = 0; e.n = e.n ? 0 : 1; if (!e.n && Math.abs(e.x - e.hx) > 60) e.dir = e.x > e.hx ? -1 : 1; }
+        if (see && Math.abs(dy) < 70) { e.st = 'chase'; e.t = 0; e.cd = 0.5; e.dir = sg; e.bt = 0; this.emit('alert', e.x, e.y - 62); }
+        break;
+      case 'chase':
+        if (!see) { if (e.t > 2.5) { e.st = 'patrol'; e.t = 0; } } else e.t = 0;
+        if (sg !== e.dir) { e.bt = (e.bt || 0) + DT; if (e.bt >= TIN.TURN) { e.dir = sg; e.bt = 0; this.emit('turn', e.x, e.y - d.h); } } else e.bt = 0; // 등 뒤로 돌아가면 TURN초 뒤에 돌아선다
+        if (sg === e.dir && ad > 62) tv = sg * d.spd / this.ez;
+        if (sg === e.dir && ad < 100 && Math.abs(dy) < 50 && e.cd <= 0 && see && s.t - (s.tinT ?? -9) >= TIN.GAP) this.tinWind(e);
+        break;
+      case 'wind': case 'w2':
+        if (s.t >= e.at - 1e-6) { e.st = e.st === 'wind' ? 's1' : 's2'; e.t = 0; e.n = 0; this.emit('slash', e.x + e.dir * 20, e.y - 30); }
+        break;
+      case 's1': case 's2':
+        if (!e.n && dx * e.dir > -14 && dx * e.dir < d.reach && Math.abs(dy) < 40) { const r = this.hitPlayer(e, 1); if (r !== 'miss') { e.n = 1; if (r === 'parry') e.pa++; } }
+        if (e.t > TIN.WIN) {
+          if (e.st === 's1') { e.st = 'w2'; e.t = 0; e.at += TICK.BEAT * TIN.B2; this.emit('wind', e.x + e.dir * 14, e.y - 56); }
+          else if (e.pa >= 2) { e.st = 'stun'; e.t = 0; e.sl = TIN.STUN; e.vx = -e.dir * 120; this.emit('unwind', e.x, e.y - d.h); } // 두 번 다 패링: 크게 휘청 (2배)
+          else { e.st = 'rec'; e.t = 0; }
+        }
+        break;
+      case 'rec': if (e.t > TIN.REC) { e.st = 'chase'; e.t = 0; e.cd = 0.6 + this.rand() * 0.6; } break;
+      case 'stun': if (e.t > (e.sl || TIN.STUN)) { e.st = 'chase'; e.t = 0; e.cd = 0.5; e.bl = 0; e.bt = 0; } break;
+    }
+    this.walkEnemy(e, d, tv);
+  }
+
+  // ───────── 뜬눈백작 (최종 보스) ─────────
+  owlArena(e) { const A = this.level.meta.arena; return A || [e.hx - 600, e.hx + 600]; }
+  owlBell(e) { const [a, b] = this.owlArena(e); return [(a + b) / 2, e.gy - T * 6.6]; } // 보스방 가운데 위 큰 종
+  hitOwl(e, dmg, proj, dir) {
+    const p = this.s.p;
+    if (['sleep', 'intro', 'trans', 'clock', 'bell', 'fwarn'].includes(e.st)) { if (!proj) this.emit('whiff', e.x, e.y - 23); return; }
+    if (!proj && this.opt.easy && e.st === 'dive') { this.emit('parry', e.x, e.y - 23); return this.owlParry(e); } // 이야기 모드: 급강하 중 냥펀치가 닿으면 패링
+    const open = e.st === 'stun' || e.st === 'stuck';
+    if (!open && !proj) { this.emit('whiff', e.x, e.y - 23); return; } // 떠 있을 때는 닿지 않는다
+    if (e.kind === 'final') return;
+    const ezd = this.opt.easy ? OWL.EZD : 1; let dealt = Math.ceil((proj ? 2 : e.st === 'stun' ? dmg * 2 : dmg) * ezd); // 이야기 모드: 백작이 더 많이 다친다 (한 번 휘청일 때 한도도 같이)
+    if (!proj) {
+      const cap = Math.ceil((e.st === 'stun' ? OWL.CAP : OWL.SCAP) * ezd); dealt = Math.min(dealt, cap - (e.sd || 0));
+      if (dealt <= 0) { this.emit('clang', e.x - dir * 14, e.y - 20); p.vx = -dir * 180; p.atk = 0; return; }
+      e.sd = (e.sd || 0) + dealt; if (e.sd >= cap) e.t = Math.max(e.t, (e.st === 'stun' ? OWL.STUN : e.sl) - 0.4); // 다 차면 곧 날아오른다
+    }
+    const ph = owlPhase(e), floor = ph === 1 ? OWL.PH * 2 : ph === 2 ? OWL.PH : 1;
+    e.hp = Math.max(floor, e.hp - dealt);
+    this.emit('hit', e.x - dir * 8, e.y - 26, { crit: e.st === 'stun', dir, big: dealt > 1 });
+    if (e.hp <= floor) this.owlTrans(e);
+  }
+  owlTrans(e) { // 단계 전환: TRANS초 쉬며 힌트, 그동안 서로 피해 없음
+    const s = this.s, ph = owlPhase(e); e.st = 'trans'; e.t = 0; e.vx = e.vy = 0; e.sd = 0; e.pa = 0; e.q = 0; e.ph = ph; e.kind = '';
+    s.pr = []; s.btk = ph === 2 ? 1 : 0; s.dark = ph >= 3 ? 1 : 0;
+    this.emit('phase', e.x, e.y - 23, { n: ph });
+  }
+  owlParry(e) {
+    const s = this.s, ez = this.opt.easy; e.n = 1;
+    if (e.kind === 'final') { e.st = 'bell'; e.t = 0; s.owlWin = 1; this.emit('owlwin', e.x, e.y - 23); return; } // 마지막 패링: 큰 종으로
+    if (e.kind === 'd1' && !ez) { e.pa = 1; this.emit('drop', e.x, e.y - 13); return this.owlSecond(e); }
+    if (e.kind === 'd2' && !e.pa && !ez) { this.owlLand(e, OWL.STUCK2); return; } // 하나만 패링: 0.5초 박힘
+    e.st = 'stun'; e.t = 0; e.vx = 0; e.vy = -120; e.sd = 0; e.kind = ''; this.emit('drop', e.x, e.y - 13); // 휘청 (2배, 최대 CAP)
+  }
+  owlLand(e, sl) { e.st = 'stuck'; e.t = 0; e.sl = sl; e.sd = 0; e.vx = 0; e.vy = 0; e.kind = ''; e.y = Math.min(e.y, e.gy); this.emit('peck', e.x, e.y); }
+  owlRise(e, cd) { e.st = 'rise'; e.t = 0; e.cd = cd; e.kind = ''; e.pa = 0; }
+  owlSecond(e) { // 2연속 급강하의 둘째: 반대쪽에서 WARN2초 예고
+    const p = this.s.p, sd = Math.sign(e.x - p.x) || 1; e.kind = 'd2'; this.owlWarn(e, OWL.WARN2, -sd);
+  }
+  owlWarn(e, w, side) { // side: 꾸꾸 기준 어느 쪽에서 내려올지 (0 이면 지금 자리)
+    const p = this.s.p; e.st = e.kind === 'final' ? 'fwarn' : e.kind === 'd2' ? 'dw2' : 'dwarn'; e.t = 0; e.w = w * this.ez; e.n = 0; e.side = side || e.side || 1;
+    if (side) { const [a, b] = this.owlArena(e); e.gx = clamp(p.x + side * 150, a + 40, b - 40); } else e.gx = null;
+    e.tx = p.x; e.ty = e.gy; this.emit('divewarn', e.x, e.y - 23, { tx: e.tx, ty: e.ty, owl: 1 });
+  }
+  stepOwl(e, dx, dy, ad, sg) {
+    const s = this.s, p = s.p, d = ENEMY.owl, ez = this.opt.easy, [ax0, ax1] = this.owlArena(e);
+    const hover = (sp) => { const hx = e.gx ?? clamp(p.x + (e.side || 1) * 130, ax0 + 50, ax1 - 50); e.x = approach(e.x, hx, sp * DT); e.y = approach(e.y, e.hy + Math.sin(s.t * 2.3) * 8, sp * DT); };
+    if (!['dive', 'stun', 'stuck', 'bell', 'clock'].includes(e.st)) e.dir = sg;
+    switch (e.st) {
+      case 'sleep': if (!p.dead && p.x > ax0 + T * 2 && ad < 700) { e.st = 'intro'; e.t = 0; s.bossOn = 1; this.emit('boss', e.x, e.y); } break;
+      case 'intro': hover(120); if (e.t > 1.6) this.owlTrans(e); break;
+      case 'trans': e.gx = null; hover(320); if (e.t > OWL.TRANS) { e.st = 'hover'; e.t = 0; e.cd = 0.3; } break;
+      case 'rise': e.gx = null; hover(360); if (Math.abs(e.y - e.hy) < 12) { e.st = 'hover'; e.t = 0; } break;
+      case 'hover': {
+        hover(170);
+        if (e.cd > 0 || p.dead || p.inv > 0.3) break;
+        const ph = owlPhase(e), pat = ph === 1 ? ['dive', 'feather'] : ph === 2 ? (ez ? ['hands', 'dive', 'dive'] : ['hands', 'dive']) : ph === 3 ? ['dive2', 'feather'] : ['final'], a = pat[(e.q || 0) % pat.length]; e.q = (e.q || 0) + 1;
+        e.pa = 0; e.sd = 0;
+        if (a === 'dive') { e.kind = 'one'; this.owlWarn(e, OWL.WARN, 0); }
+        else if (a === 'dive2') { e.kind = 'd1'; this.owlWarn(e, OWL.WARN, 0); }
+        else if (a === 'final') { e.kind = 'final'; this.owlWarn(e, OWL.FWARN, 0); }
+        else if (a === 'feather') { e.st = 'few'; e.t = 0; e.c = 0; this.emit('featherwarn', e.x, e.y - 30); }
+        else { // 시곗바늘: 한쪽 끝에서 HWARN초 예고선 뒤 바닥을 쓸고, HGAP초 뒤 반대쪽에서 한 번 더 (이야기 모드 한 번, 느리게)
+          e.st = 'hands'; e.t = 0; const L = (e.q >> 1) % 2 === 0, v = ez ? OWL.HV_EZ : OWL.HV, w = OWL.HWARN * this.ez;
+          s.pr.push({ k: 'hand', x: L ? ax0 + 4 : ax1 - 4, x1: L ? ax1 : ax0, y: e.gy, vx: L ? v : -v, vy: 0, own: 1, t: -w, n: 0 });
+          if (!ez) s.pr.push({ k: 'hand', x: L ? ax1 - 4 : ax0 + 4, x1: L ? ax0 : ax1, y: e.gy, vx: L ? -v : v, vy: 0, own: 1, t: -w - OWL.HGAP, n: 0 });
+          this.emit('handwarn', e.x, e.gy);
+        }
+        break;
+      }
+      case 'few': hover(120); // 깃털 3발: FEW초 예고 뒤 FGAP초 간격
+        if (e.t > OWL.FEW * this.ez + e.c * OWL.FGAP && e.c < 3) { e.c++; const a = Math.atan2(p.y - 20 - (e.y - 26), p.x - e.x); s.pr.push({ k: 'feather', x: e.x + Math.cos(a) * 20, y: e.y - 26 + Math.sin(a) * 20, vx: Math.cos(a) * OWL.FV / this.ez, vy: Math.sin(a) * OWL.FV / this.ez, own: 0, t: 0 }); this.emit('feather', e.x, e.y - 26); }
+        if (e.c >= 3 && e.t > OWL.FEW * this.ez + 3 * OWL.FGAP + 0.3) { e.st = 'hover'; e.t = 0; e.cd = OWL.REST * 0.6 * this.ez; }
+        break;
+      case 'hands': hover(120); if (e.t > 0.5 && !s.pr.some((q) => q.k === 'hand')) { e.st = 'hover'; e.t = 0; e.cd = 0.5; } break;
+      case 'dwarn': case 'dw2': case 'fwarn': { // 낙하 지점은 예고 마지막 LOCK초 전까지 꾸꾸를 따라간다
+        if (e.gx != null) { e.x = approach(e.x, e.gx, 1100 * DT); e.y = approach(e.y, e.hy - 20, 700 * DT); } else e.y -= 24 * DT;
+        if (e.t < e.w - OWL.LOCK && !p.dead) { e.tx = p.x; e.ty = e.gy; }
+        if (e.t > e.w) { const a = Math.atan2(e.ty - e.y, e.tx - e.x); e.vx = Math.cos(a) * OWL.V; e.vy = Math.sin(a) * OWL.V; e.dir = Math.sign(e.vx) || e.dir; e.st = 'dive'; e.t = 0; e.n = 0; e.gx = null; this.emit('dive', e.x, e.y - 23); }
+        break;
+      }
+      case 'dive': {
+        e.x += e.vx * DT; e.y += e.vy * DT;
+        if (ez && !e.n && p.atk && p.at < 0.2 && !p.dead && Math.hypot(p.x - e.x, p.y - 20 - (e.y - 23)) < OWL.EZR) { this.emit('parry', e.x, e.y - 23); this.owlParry(e); break; } // 이야기 모드: 가까이 온 백작에게 냥펀치가 나가 있으면 패링
+        if (!e.n && Math.abs(p.x - e.x) < d.w / 2 + PH.HW + 2 && p.y > e.y - d.h - 10 && p.y - PH.H < e.y + 10) {
+          const r = this.hitPlayer(e, 1);
+          if (r === 'parry' || (ez && r === 'block')) { if (r === 'block') this.emit('parry', e.x, e.y - 23); this.owlParry(e); break; } // 이야기 모드: 막기만 해도 패링
+          if (r !== 'miss') { e.n = 1; if (e.kind === 'd1') { this.owlSecond(e); break; } this.owlRise(e, e.kind === 'final' ? OWL.FREST : OWL.REST * this.ez); break; } // 맞혔거나 막혔으면 다시 날아오른다 (마무리는 2초 쉬고 다시)
+        }
+        if (e.y >= e.ty || e.t > 1.4) {
+          e.y = Math.min(e.y, e.ty);
+          if (e.kind === 'd1') this.owlSecond(e);
+          else if (e.kind === 'final') this.owlRise(e, OWL.FREST);
+          else this.owlLand(e, e.kind === 'd2' ? OWL.STUCK2 : OWL.STUCK); // 피하면 부리가 바닥에 박힌다
+        }
+        break;
+      }
+      case 'stuck': if (e.t > e.sl) this.owlRise(e, OWL.REST * this.ez); break;
+      case 'stun': { e.vy = Math.min(800, e.vy + 1700 * DT); e.y = Math.min(e.gy, e.y + e.vy * DT); if (e.t > OWL.STUN) this.owlRise(e, OWL.REST * this.ez); break; }
+      case 'bell': { // 패링된 백작이 큰 종에 부딪힌다
+        const [bx, by] = this.owlBell(e); e.x = approach(e.x, bx, 760 * DT); e.y = approach(e.y, by + 30, 760 * DT);
+        if (Math.abs(e.x - bx) < 4 && Math.abs(e.y - by - 30) < 4) { e.st = 'clock'; e.t = 0; e.vy = -80; e.hp = 0; s.pr = []; s.dark = 0; s.btk = 0; s.kills++; this.emit('alarm', bx, by); }
+        break;
+      }
+      case 'clock': e.vy = Math.min(600, e.vy + 1200 * DT); e.y = Math.min(e.gy, e.y + e.vy * DT); if (e.t > 2.6 && !s.win) { s.win = 1; this.emit('win', e.x, e.y); } break; // 작은 부엉이 시계가 되어 내려앉는다
+    }
+    if (!['bell', 'clock'].includes(e.st)) e.x = clamp(e.x, ax0 + 20, ax1 - 20);
   }
 
   // 먼지토끼: 작은 토끼·휘청(패링 뒤)·내려찍기·대시·되받아친 투사체는 한 번에 흩어지고, 큰 토끼를 보통 냥펀치로 치면 작은 토끼 둘로 갈라진다(한 번만)
@@ -845,7 +1041,7 @@ export class World {
         e.t += DT;
         if (e.t > 1.9) { e.t = 0; s.pr.push({ k: 'dart', x: e.x + e.dir * 40, y: e.y, vx: e.dir * 330, vy: 0, own: 0, t: 0, sx: e.x + e.dir * 57 /* 연필깎이 구멍 */ }); if (Math.abs(dx) < 560) this.emit('dart', e.x + e.dir * 40, e.y, { dir: e.dir }); }
         return;
-      case 'exit': return;
+      case 'exit': case 'dbell': return;
       case 'lamp': if (e.t > 0) { const was = e.t; e.t = Math.max(0, e.t - DT); if (was > LAMP_WARN && e.t <= LAMP_WARN) this.emit('lampwarn', e.x, e.y); if (e.t === 0) this.emit('lampoff', e.x, e.y); } return;
       default: this.stepEnemy(e);
     }
@@ -864,12 +1060,12 @@ export class World {
     if (e.gone) return;
     e.t += DT; if (e.cd > 0) e.cd -= DT;
     if (e.st === 'dead') {
-      if (e.k === 'boss') { if (e.t > 3 && !s.win) { s.win = 1; this.emit('win', e.x, e.y); } e.vx = 0; return; }
+      if (isBoss(e)) { if (e.t > 3 && !s.win) { s.win = 1; this.emit('win', e.x, e.y); } e.vx = 0; return; }
       e.vy += 1500 * DT; this.moveX(e, 10, 20, e.vx * DT); if (this.moveY(e, 10, 20, e.vy * DT) === 1) { e.vy = 0; e.vx = approach(e.vx, 0, 900 * DT); }
       if (e.t > 1.1 || e.y > this.H * T + 80) e.gone = 1; return;
     }
     const dx = p.x - e.x, dy = p.y - e.y, ad = Math.abs(dx), sg = dx >= 0 ? 1 : -1;
-    if (ad > 1100 && e.k !== 'boss') return;
+    if (ad > 1100 && !isBoss(e)) return;
     if (e.k === 'bat') return this.stepBat(e, dx, dy, ad, sg);
     if (e.k === 'bunny' || e.k === 'bun') return this.stepBunny(e, dx, dy, ad, sg);
     if (e.k === 'cobra') {
@@ -887,6 +1083,8 @@ export class World {
     if (e.k === 'boss') return this.stepBoss(e, dx, dy, ad, sg);
     if (e.k === 'crab') return this.stepCrab(e, dx, dy, ad, sg);
     if (e.k === 'crow') return this.stepCrow(e, dx, dy, ad, sg);
+    if (e.k === 'tin') return this.stepTin(e, dx, dy, ad, sg);
+    if (e.k === 'owl') return this.stepOwl(e, dx, dy, ad, sg);
     let tv = 0;
     const see = ad < 340 && Math.abs(dy) < 120 && !p.dead && this.los(e);
     if (e.k === 'brute') tv = this.stepBrute(e, dx, dy, ad, sg, see);
@@ -1011,6 +1209,11 @@ export class World {
     for (const q of s.pr) {
       const was = q.t;
       q.t += q.k === 'pillar' ? DT / this.ez : DT;
+      if (q.k === 'hand') { // 시곗바늘: 예고(t<0) 뒤 바닥을 쓴다. 막을 수 없다 (점프로 넘거나 대시로 통과)
+        if (q.t < 0) continue; q.x += q.vx * DT;
+        if (!q.n && Math.abs(p.x - q.x) < 10 + PH.HW && p.y > q.y - T + 4 && p.y - PH.H < q.y) { if (this.hitPlayer(q, 1, false) === 'hit') q.n = 1; }
+        if ((q.vx > 0 && q.x > q.x1) || (q.vx < 0 && q.x < q.x1)) q.dead = 1; continue;
+      }
       if (q.k === 'pillar') {
         if (was < 0.75 && q.t >= 0.75) this.emit('pillar', q.x, q.y);
         if (q.t > 0.75 && q.t < 1.1 && Math.abs(p.x - q.x) < 34 && p.y > q.y - 190) this.hitPlayer(q, 1, false);
@@ -1029,7 +1232,8 @@ export class World {
           if (r === 'parry') this.reflect(q); else if (r !== 'miss') { q.dead = 1; this.emit('pop', q.x, q.y, { k: q.k }); }
         }
       } else for (const e of s.ents) if (isEnemy(e) && !e.gone && e.st !== 'dead' && Math.abs(e.x - q.x) < 28 && q.y > e.y - ENEMY[e.k].h - 8 && q.y < e.y + 6) {
-        if (e.k === 'boss') { if (e.st === 'tele') continue; this.hitEnemy(e, 2, true); if (e.st !== 'dead' && e.st !== 'tele' && e.hp > 0) { e.st = 'stun'; e.t = 0.5; e.n2 = -99; } }
+        if (e.k === 'owl') { if (q.k !== 'feather' || ['trans', 'intro', 'clock', 'bell', 'fwarn', 'sleep'].includes(e.st)) continue; this.hitEnemy(e, 2, true); }
+        else if (e.k === 'boss') { if (e.st === 'tele') continue; this.hitEnemy(e, 2, true); if (e.st !== 'dead' && e.st !== 'tele' && e.hp > 0) { e.st = 'stun'; e.t = 0.5; e.n2 = -99; } }
         else this.hitEnemy(e, 2, true);
         q.dead = 1; break;
       }

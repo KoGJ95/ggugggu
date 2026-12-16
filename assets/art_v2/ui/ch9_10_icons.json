@@ -1,0 +1,18 @@
+{
+  "sheet": "ui/ch9_10_icons.png",
+  "iconSize": 64,
+  "frames": {
+    "hand_piece": [
+      0,
+      0,
+      64,
+      64
+    ],
+    "dawn_bell_icon": [
+      64,
+      0,
+      64,
+      64
+    ]
+  }
+}

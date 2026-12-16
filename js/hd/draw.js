@@ -33,6 +33,7 @@ export function cutFx(v, id, r, dt, t) {
 export function backdrop(x, theme, VW, VH, camX, camY) {
   const L = HD.bg[theme]; if (!L) return false;
   L.forEach((l, i) => {
+    if (i === 0 && theme === 'observatory' && HD.dawn) { const k = clamp(HD.dawnK || 0, 0, 3), a = Math.floor(k), b = Math.min(3, a + 1), u = k - a; for (const [n, al] of [[a, 1], [b, u]]) { if (al <= 0.01) continue; const im = HD.dawn[n], h = VH * 1.08, w = im.naturalWidth * h / im.naturalHeight; x.globalAlpha = al; for (let ox = -((camX * l.f) % w + w) % w; ox < VW; ox += w) x.drawImage(im, ox, -(h - VH) / 2, w + 0.6, h); x.globalAlpha = 1; } return; } /* 10장 새벽 4단계를 켠 새벽종 수만큼 섞는다 */
     const im = l.img, h = VH * 1.08, w = im.naturalWidth * h / im.naturalHeight, m = (h - VH) / 2, oy = -m + clamp((480 - camY) * 0.02 * (i + 1), -m, m);
     // 이음새 없는 그림은 그대로 잇고, 아니면 한 장 걸러 좌우로 뒤집어 이음새를 감춘다
     const sx = camX * l.f; let n = Math.floor(sx / w), ox = n * w - sx;

@@ -1,0 +1,47 @@
+{
+  "sheet": "props/ch10_dawn_bell.png",
+  "frameSize": [
+    128,
+    128
+  ],
+  "anchor": [
+    0.5,
+    0.92
+  ],
+  "animations": {
+    "off": [
+      "bell_off"
+    ],
+    "ring": [
+      "bell_ring_0",
+      "bell_ring_1",
+      "bell_ring_2"
+    ]
+  },
+  "frames": {
+    "bell_off": [
+      0,
+      0,
+      128,
+      128
+    ],
+    "bell_ring_0": [
+      128,
+      0,
+      128,
+      128
+    ],
+    "bell_ring_1": [
+      256,
+      0,
+      128,
+      128
+    ],
+    "bell_ring_2": [
+      384,
+      0,
+      128,
+      128
+    ]
+  }
+}

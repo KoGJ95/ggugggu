@@ -115,6 +115,48 @@
           "parallax": 0.45
         }
       ]
+    },
+    "ch9": {
+      "ready": true,
+      "seamlessX": true,
+      "layers": [
+        {
+          "file": "backgrounds/bg_ch9_L0_clocktower.webp",
+          "parallax": 0.12
+        },
+        {
+          "file": "backgrounds/bg_ch9_L1_gears.webp",
+          "parallax": 0.28
+        },
+        {
+          "file": "backgrounds/bg_ch9_L2_dust.webp",
+          "parallax": 0.45
+        }
+      ]
+    },
+    "ch10": {
+      "ready": true,
+      "seamlessX": true,
+      "dawnStages": [
+        "backgrounds/bg_ch10_stage0_night.webp",
+        "backgrounds/bg_ch10_stage1_twilight.webp",
+        "backgrounds/bg_ch10_stage2_pink.webp",
+        "backgrounds/bg_ch10_stage3_dawn.webp"
+      ],
+      "layers": [
+        {
+          "file": "backgrounds/bg_ch10_stage0_night.webp",
+          "parallax": 0.1
+        },
+        {
+          "file": "backgrounds/bg_ch10_L1_domes.webp",
+          "parallax": 0.26
+        },
+        {
+          "file": "backgrounds/bg_ch10_L2_stars.webp",
+          "parallax": 0.44
+        }
+      ]
     }
   },
   "titleHero": {

@@ -1,0 +1,23 @@
+{
+  "sheet": "props/boss_wideawake_fx.png",
+  "frames": {
+    "feather_0": [
+      0,
+      0,
+      96,
+      48
+    ],
+    "feather_1": [
+      96,
+      0,
+      96,
+      48
+    ],
+    "clock_hand_sweep": [
+      0,
+      64,
+      384,
+      96
+    ]
+  }
+}
